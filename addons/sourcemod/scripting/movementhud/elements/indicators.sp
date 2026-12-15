@@ -54,7 +54,7 @@ void OnGameFrame_Element_Indicators(int client, int target)
 {
     bool draw = IndicatorsMode.GetBool(client);
     bool drawJB = IndicatorsJBEnabled.GetBool(client) && gB_DidJumpBug[target];
-    // Waits for the usercmd after the jump, which tells a crouch jump from a minijump.
+    // Unknown until the usercmd after the jump.
     bool drawCJ = IndicatorsCJEnabled.GetBool(client) && gB_DidCrouchJump[target] && !gB_PendingDuckJump[target] && !gB_DidMiniJump[target];
     bool drawMJ = IndicatorsMJEnabled.GetBool(client) && gB_DidMiniJump[target];
     bool drawPB = IndicatorsPBEnabled.GetBool(client) && gB_DidPerf[target];
@@ -98,7 +98,6 @@ void OnGameFrame_Element_Indicators(int client, int target)
 
     bool useAbbr = IndicatorsAbbreviations.GetBool(client);
 
-    // Every indicator's long name fits.
     char buffer[128];
     if (drawJB)
     {

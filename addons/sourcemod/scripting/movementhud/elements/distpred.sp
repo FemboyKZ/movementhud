@@ -123,26 +123,11 @@ void OnGameFrame_Element_DistPred(int client, int target)
         return;
     }
 
-    float elapsed = GetEngineTime() - gF_JumpStartTime[target];
-    float remaining = gF_JumpAirTime[target] - elapsed;
-
-    if (remaining <= 0.0)
+    float totalDistance;
+    if (!GetPredictedDistance(target, totalDistance))
     {
         return;
     }
-
-    float currOrigin[3];
-    Movement_GetOrigin(target, currOrigin);
-
-    float velocity[3];
-    Movement_GetVelocity(target, velocity);
-
-    float predX = currOrigin[0] + velocity[0] * remaining;
-    float predY = currOrigin[1] + velocity[1] * remaining;
-
-    float dx = predX - gF_JumpStartOrigin[target][0];
-    float dy = predY - gF_JumpStartOrigin[target][1];
-    float totalDistance = SquareRoot(dx * dx + dy * dy) + 32.0;
 
     int rgb[3];
     if (DistPredTierColor.GetBool(client) && gB_DistPredTiersLoaded)
@@ -163,4 +148,64 @@ void OnGameFrame_Element_DistPred(int client, int target)
 
     SetHudTextParams(xy[0], xy[1], GetTextHoldTimeMHUD(client), rgb[0], rgb[1], rgb[2], 255, _, _, 0.0, 0.0);
     ShowSyncHudText(client, DistPredHudSync, "%.1f", totalDistance);
+}
+
+// Once per target and tick: every spectator draws the same one, and a ladder jump's prediction traces.
+static bool GetPredictedDistance(int target, float &distance)
+{
+    static int lastTick[MAXPLAYERS + 1];
+    static bool lastValid[MAXPLAYERS + 1];
+    static float lastDistance[MAXPLAYERS + 1];
+
+    int tick = GetGameTickCount();
+    if (lastTick[target] != tick)
+    {
+        lastTick[target] = tick;
+        lastValid[target] = PredictDistance(target, lastDistance[target]);
+    }
+    distance = lastDistance[target];
+    return lastValid[target];
+}
+
+static bool PredictDistance(int target, float &distance)
+{
+    bool ducked = GetEntProp(target, Prop_Send, "m_bDucked") != 0;
+    float origin[3], velocity[3], landing[3];
+    Movement_GetOrigin(target, origin);
+    Movement_GetVelocity(target, velocity);
+
+    if (gB_LadderTakeoff[target])
+    {
+        if (!PredictLandingTraced(target, origin, velocity, ducked, GetPlayerGravity(target), landing))
+        {
+            return false;
+        }
+    }
+    else
+    {
+        // KZ players duck before landing, which lifts the feet 9u in the air.
+        float floorZ = gF_JumpFloorZ[target] - (ducked ? 0.0 : 9.0);
+        if (!gB_HasJumpFloor[target] || !PredictLanding(origin, velocity, floorZ, GetPlayerGravity(target), landing))
+        {
+            return false;
+        }
+    }
+
+    // Jumpstats adds the hull's width except on ladder jumps.
+    float dx = landing[0] - gF_JumpStartOrigin[target][0];
+    float dy = landing[1] - gF_JumpStartOrigin[target][1];
+    distance = SquareRoot(dx * dx + dy * dy) + (gI_DistPredJumpType[target] == JumpType_LadderJump ? 0.0 : 32.0);
+    return true;
+}
+
+static float GetPlayerGravity(int client)
+{
+    static ConVar sv_gravity;
+    if (sv_gravity == null)
+    {
+        sv_gravity = FindConVar("sv_gravity");
+    }
+    // An entity gravity of 0 means unset.
+    float scale = GetEntityGravity(client);
+    return sv_gravity.FloatValue * (scale == 0.0 ? 1.0 : scale);
 }
