@@ -1,0 +1,166 @@
+// In the air an unduck drops the origin 9u and checks for ground within 2u,
+// so a jumpbug needs the usercmd to start with the crouched feet 9 to 11u over the floor (CanUnduck -> CategorizePosition).
+#define JB_BAND_LOW 9.0
+#define JB_BAND_HIGH 11.0
+#define JB_MAX_TIME 0.125
+
+int gI_JBOffset[MAXPLAYERS + 1];
+bool gB_JBNoWindow[MAXPLAYERS + 1];
+float gF_JBTime[MAXPLAYERS + 1];
+
+static int JBCmd[MAXPLAYERS + 1];
+static int JBOldButtons[MAXPLAYERS + 1];
+static bool JBDuckedAtStart[MAXPLAYERS + 1];
+static int JBGroundCmds[MAXPLAYERS + 1];
+static bool JBHasState[MAXPLAYERS + 1];
+static int JBStateCmd[MAXPLAYERS + 1];
+static float JBStateZ[MAXPLAYERS + 1];
+static float JBStateVz[MAXPLAYERS + 1];
+static float JBStateFloor[MAXPLAYERS + 1];
+static int JBUncrouchCmd[MAXPLAYERS + 1];
+static int JBJumpCmd[MAXPLAYERS + 1];
+
+void OnClientPutInServer_JBTiming(int client)
+{
+    gF_JBTime[client] = 0.0;
+    JBCmd[client] = 0;
+    JBOldButtons[client] = 0;
+    JBGroundCmds[client] = 0;
+    ResetJBAttempt(client);
+}
+
+static void ResetJBAttempt(int client)
+{
+    JBHasState[client] = false;
+    JBUncrouchCmd[client] = -1;
+    JBJumpCmd[client] = -1;
+}
+
+void OnPlayerRunCmd_JBTiming(int client)
+{
+    JBCmd[client]++;
+    if (IsFakeClient(client) && gB_GotBotInfo[client])
+    {
+        return;
+    }
+    if (!IsPlayerAlive(client) || GetEntityMoveType(client) != MOVETYPE_WALK)
+    {
+        ResetJBAttempt(client);
+        return;
+    }
+
+    JBDuckedAtStart[client] = !!GetEntProp(client, Prop_Send, "m_bDucked");
+    if (GetEntityFlags(client) & FL_ONGROUND)
+    {
+        if (++JBGroundCmds[client] > JBMaxCmds())
+        {
+            ResetJBAttempt(client);
+        }
+        return;
+    }
+    JBGroundCmds[client] = 0;
+
+    float origin[3], velocity[3];
+    Movement_GetOrigin(client, origin);
+    Movement_GetVelocity(client, velocity);
+    if (velocity[2] > 0.0)
+    {
+        ResetJBAttempt(client);
+        return;
+    }
+
+    float floorZ;
+    if (!TraceFloorZ(client, origin, floorZ))
+    {
+        ResetJBAttempt(client);
+        return;
+    }
+    // Where the crouched feet would be: a standing player in the air has them 9u lower.
+    JBStateZ[client] = origin[2] + (JBDuckedAtStart[client] ? 0.0 : 9.0);
+    JBStateVz[client] = velocity[2];
+    JBStateFloor[client] = floorZ;
+    JBStateCmd[client] = JBCmd[client];
+    JBHasState[client] = true;
+}
+
+void OnPlayerRunCmdPost_JBTiming(int client, int buttons)
+{
+    int old = JBOldButtons[client];
+    JBOldButtons[client] = buttons;
+    if (!JBHasState[client])
+    {
+        return;
+    }
+
+    if (JBUncrouchCmd[client] < 0 && JBDuckedAtStart[client] && (old & IN_DUCK) && !(buttons & IN_DUCK))
+    {
+        JBUncrouchCmd[client] = JBCmd[client];
+    }
+    if ((buttons & IN_JUMP) && !(old & IN_JUMP))
+    {
+        JBJumpCmd[client] = JBCmd[client];
+    }
+    if (JBUncrouchCmd[client] >= 0 && JBJumpCmd[client] >= 0)
+    {
+        ResolveJBAttempt(client);
+        JBUncrouchCmd[client] = -1;
+        JBJumpCmd[client] = -1;
+    }
+}
+
+static int JBMaxCmds()
+{
+    return RoundToCeil(JB_MAX_TIME / GetTickInterval());
+}
+
+// Crouched feet over the floor at the start of usercmd cmd, by the exact per-tick fall from the recorded state.
+static float JBHeight(int client, int cmd, float gravity)
+{
+    float dt = GetTickInterval();
+    float k = float(cmd - JBStateCmd[client]);
+    return JBStateZ[client] + k * JBStateVz[client] * dt - 0.5 * gravity * dt * dt * k * k - JBStateFloor[client];
+}
+
+static void ResolveJBAttempt(int client)
+{
+    float gravity = GetPlayerGravity(client);
+    int window = JBStateCmd[client];
+    for (int i = 0; i < 256 && JBHeight(client, window, gravity) > JB_BAND_HIGH; i++)
+    {
+        window++;
+    }
+    for (int i = 0; i < 256 && JBHeight(client, window - 1, gravity) <= JB_BAND_HIGH; i++)
+    {
+        window--;
+    }
+
+    int uncrouch = JBUncrouchCmd[client];
+    bool noWindow = JBHeight(client, window, gravity) < JB_BAND_LOW;
+    if (noWindow)
+    {
+        // The fall steps over the band: the nearer of the ticks either side.
+        if (JBHeight(client, window - 1, gravity) - JB_BAND_HIGH < JB_BAND_LOW - JBHeight(client, window, gravity))
+        {
+            window--;
+        }
+    }
+    else if (uncrouch > window && JBHeight(client, uncrouch, gravity) >= JB_BAND_LOW)
+    {
+        // A slow fall can start more than one usercmd in the band.
+        window = uncrouch;
+    }
+
+    int maxCmds = JBMaxCmds();
+    if (Abs(uncrouch - window) > maxCmds || Abs(JBJumpCmd[client] - window) > maxCmds)
+    {
+        return;
+    }
+    gI_JBOffset[client] = uncrouch - window;
+    gB_JBNoWindow[client] = noWindow;
+    gF_JBTime[client] = GetEngineTime();
+}
+
+static int Abs(int value)
+{
+    return value < 0 ? -value : value;
+}

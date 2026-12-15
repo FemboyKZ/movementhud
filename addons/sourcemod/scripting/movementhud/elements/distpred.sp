@@ -8,6 +8,7 @@ MHudBoolPreference DistPredTierColor;
 MHudEnumPreference DistPredEdge;
 MHudXYPreference DistPredEdgePosition;
 MHudRGBPreference DistPredEdgeColor;
+MHudBoolPreference DistPredJB;
 
 // GOKZ jumpstat tier RGB colors (from sourcemod-colors.inc)
 static int DistPredTierRGB[DISTANCETIER_COUNT][3] =
@@ -55,6 +56,7 @@ void OnPluginStart_Elements_Other_DistPred()
     DistPredEdge = new MHudEnumPreference("distpred_edge", "Distance Prediction - Edge", EdgeModes, sizeof(EdgeModes) - 1, EdgeMode_None);
     DistPredEdgePosition = new MHudXYPreference("distpred_edge_position", "Distance Prediction - Edge Position", -1, 655);
     DistPredEdgeColor = new MHudRGBPreference("distpred_edge_color", "Distance Prediction - Edge Color", 255, 255, 255);
+    DistPredJB = new MHudBoolPreference("distpred_jb", "Distance Prediction - Jump Bug Timing", false);
 }
 
 void OnMapStart_DistPredTiers()
@@ -132,14 +134,15 @@ void OnGameFrame_Element_DistPred(int client, int target)
 {
     bool showDistance = DistPredMode.GetBool(client);
     int edgeMode = DistPredEdge.GetInt(client);
-    if (!showDistance && edgeMode == EdgeMode_None)
+    bool showJB = DistPredJB.GetBool(client);
+    if (!showDistance && edgeMode == EdgeMode_None && !showJB)
     {
         return;
     }
 
-    if (edgeMode != EdgeMode_None)
+    if (edgeMode != EdgeMode_None || showJB)
     {
-        DrawEdge(client, target, edgeMode);
+        DrawEdge(client, target, edgeMode, showJB);
     }
 
     bool onGround = gB_GotBotInfo[target] ? gH_BotInfo[target].OnGround : Movement_GetOnGround(target);
@@ -175,17 +178,14 @@ void OnGameFrame_Element_DistPred(int client, int target)
     ShowSyncHudText(client, DistPredHudSync, "%.1f", totalDistance);
 }
 
-static void DrawEdge(int client, int target, int edgeMode)
+static void DrawEdge(int client, int target, int edgeMode, bool showJB)
 {
     // Not cut short by the next jump, so a bhop still shows its landing.
     bool held = gF_LandingTime[target] > 0.0 && GetEngineTime() - gF_LandingTime[target] <= EDGE_HOLD_TIME;
-    if (!gB_DidTakeoff[target] && !held)
-    {
-        return;
-    }
+    bool showEdge = edgeMode != EdgeMode_None && (gB_DidTakeoff[target] || held);
 
-    char buffer[64];
-    if (edgeMode != EdgeMode_Landing && gF_TakeoffEdge[target] >= 0.0)
+    char buffer[96];
+    if (showEdge && edgeMode != EdgeMode_Landing && gF_TakeoffEdge[target] >= 0.0)
     {
         FormatEx(buffer, sizeof(buffer), "Edge %.2f", gF_TakeoffEdge[target]);
         // A bhop's takeoff is its landing.
@@ -194,9 +194,14 @@ static void DrawEdge(int client, int target, int edgeMode)
             Format(buffer, sizeof(buffer), "%s | %dt", buffer, gI_TakeoffEdgeTicks[target]);
         }
     }
-    if (held && edgeMode != EdgeMode_Takeoff && gF_LandingEdge[target] >= 0.0)
+    if (showEdge && held && edgeMode != EdgeMode_Takeoff && gF_LandingEdge[target] >= 0.0)
     {
         Format(buffer, sizeof(buffer), "%s%sLand %.2f", buffer, buffer[0] ? "\n" : "", gF_LandingEdge[target]);
+    }
+    if (showJB && gF_JBTime[target] > 0.0 && GetEngineTime() - gF_JBTime[target] <= EDGE_HOLD_TIME)
+    {
+        Format(buffer, sizeof(buffer), "%s%sJB %s%dt%s", buffer, buffer[0] ? "\n" : "",
+            gI_JBOffset[target] > 0 ? "+" : "", gI_JBOffset[target], gB_JBNoWindow[target] ? " (no window)" : "");
     }
     if (!buffer[0])
     {
@@ -260,7 +265,7 @@ static bool PredictDistance(int target, float &distance)
     return true;
 }
 
-static float GetPlayerGravity(int client)
+float GetPlayerGravity(int client)
 {
     static ConVar sv_gravity;
     if (sv_gravity == null)

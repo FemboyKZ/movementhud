@@ -32,6 +32,7 @@ bool gB_GOKZReplays;
 #include "movementhud/elements/indicators.sp"
 #include "movementhud/prediction.sp"
 #include "movementhud/edge.sp"
+#include "movementhud/jbtiming.sp"
 #include "movementhud/elements/distpred.sp"
 
 #include "movementhud/preferences.sp"
@@ -109,6 +110,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnClientPutInServer(int client)
 {
 	OnClientPutInServer_Movement(client);
+	OnClientPutInServer_JBTiming(client);
 	OnClientPutInServer_DistPred(client);
 	OnClientPutInServer_Preferences(client);
 	OnClientPutInServer_PreferencesMenu(client);
@@ -123,12 +125,14 @@ public void OnClientCookiesCached(int client)
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int &subtype, int &cmdnum, int &tickcount, int &seed, int mouse[2])
 {
 	OnPlayerRunCmd_TrackMovement(client);
+	OnPlayerRunCmd_JBTiming(client);
 	return Plugin_Continue;
 }
 
 public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float vel[3], const float angles[3], int weapon, int subtype, int cmdnum, int tickcount, int seed, const int mouse[2])
 {
 	OnPlayerRunCmdPost_Movement(client, buttons, mouse, tickcount);
+	OnPlayerRunCmdPost_JBTiming(client, buttons);
 }
 
 public void OnGameFrame()

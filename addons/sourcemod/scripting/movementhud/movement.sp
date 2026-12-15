@@ -332,7 +332,7 @@ static void DoLanding(int client)
 }
 
 // Up to 2u under a bhop's feet.
-static bool TraceFloorZ(int client, const float takeoffOrigin[3], float &floorZ)
+bool TraceFloorZ(int client, const float takeoffOrigin[3], float &floorZ)
 {
     float mins[3] = { -16.0, -16.0, 0.0 };
     float maxs[3] = { 16.0, 16.0, 0.0 };
