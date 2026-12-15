@@ -35,5 +35,6 @@ SM 1.12+
 ## **Differences** - FKZ
 
 - Distance prediction for jumpstats based on [7yPh00N's plugin](https://github.com/7yPh00N/Distance_Prediction_Plugin)
-- Pixelsurf indicators
+- Pixelsurf, edgebug, texturebug and head bounce indicators
+- Minijump indicator: CJ no longer lights for a minijump
 - Lots of fixes

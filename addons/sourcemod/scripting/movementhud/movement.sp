@@ -6,11 +6,16 @@ bool gB_DidJump[MAXPLAYERS + 1];
 bool gB_DidPerf[MAXPLAYERS + 1];
 bool gB_DidJumpBug[MAXPLAYERS + 1];
 bool gB_DidCrouchJump[MAXPLAYERS + 1];
+bool gB_DidMiniJump[MAXPLAYERS + 1];
+// Launched mid-duck: the next usercmd's duck input makes it a crouch jump or a minijump.
+bool gB_PendingDuckJump[MAXPLAYERS + 1];
 bool gB_DidEdgeBug[MAXPLAYERS + 1];
 bool gB_DidPixelSurf[MAXPLAYERS + 1];
 bool gB_DidTextureBug[MAXPLAYERS + 1];
+bool gB_DidHeadBounce[MAXPLAYERS + 1];
 float gF_LastEdgeBugTime[MAXPLAYERS + 1];
 float gF_LastTextureBugTime[MAXPLAYERS + 1];
+float gF_LastHeadBounceTime[MAXPLAYERS + 1];
 
 bool gB_DidTakeoff[MAXPLAYERS + 1];
 float gF_TakeoffSpeed[MAXPLAYERS + 1];
@@ -71,8 +76,10 @@ void OnClientPutInServer_Movement(int client)
     gB_DidEdgeBug[client] = false;
     gB_DidPixelSurf[client] = false;
     gB_DidTextureBug[client] = false;
+    gB_DidHeadBounce[client] = false;
     gF_LastEdgeBugTime[client] = 0.0;
     gF_LastTextureBugTime[client] = 0.0;
+    gF_LastHeadBounceTime[client] = 0.0;
     gF_JumpStamina[client] = 0.0;
     gF_SimLandingHeight[client] = 0.0;
     gB_HasSimLanding[client] = false;
@@ -105,6 +112,13 @@ void OnPlayerRunCmdPost_Movement(int client, int buttons, const int mouse[2], in
     {
         gF_CurrentSpeed[client] = GetSpeed(client);
         gI_Buttons[client] = buttons;
+    }
+
+    // In the air, Duck finishes a held duck (origin up 9u) or tries to unduck a released one: never up 9u, a minijump.
+    if (gB_PendingDuckJump[client])
+    {
+        gB_PendingDuckJump[client] = false;
+        gB_DidMiniJump[client] = !(gI_Buttons[client] & IN_DUCK);
     }
     TrackMovement(client, tickcount);
 }
@@ -155,13 +169,19 @@ public void Movement_OnPlayerPixelsurf(int client, float origin[3], float veloci
 }
 
 // Momentary like an edgebug, so it decays instead of clearing on the next tick.
-// Only fires when MovementAPI has bsppeek, otherwise these ticks arrive as edgebugs.
 public void Movement_OnPlayerTexturebug(int client, float origin[3], float velocity[3])
 {
     gB_DidEdgeBug[client] = false;
     gF_LastEdgeBugTime[client] = 0.0;
     gB_DidTextureBug[client] = true;
     gF_LastTextureBugTime[client] = GetEngineTime();
+}
+
+// One tick, then a fall: decays like a texturebug.
+public void Movement_OnPlayerHeadbounce(int client, float origin[3], float velocity[3])
+{
+    gB_DidHeadBounce[client] = true;
+    gF_LastHeadBounceTime[client] = GetEngineTime();
 }
 
 static void TrackMovement(int client, int tickcount)
@@ -253,9 +273,12 @@ static void ResetTakeoff(int client)
     gB_DidPerf[client] = false;
     gB_DidJumpBug[client] = false;
     gB_DidCrouchJump[client] = false;
+    gB_DidMiniJump[client] = false;
+    gB_PendingDuckJump[client] = false;
     gB_DidEdgeBug[client] = false;
     gB_DidPixelSurf[client] = false;
     gB_DidTextureBug[client] = false;
+    gB_DidHeadBounce[client] = false;
     gB_FirstTickGain[client] = false;
     gB_PendingFirstTickGain[client] = false;
 }
@@ -283,6 +306,7 @@ static void DoTakeoff(int client, bool didJump)
     if (didJump)
     {
         gB_DidCrouchJump[client] = Movement_GetDucking(client);
+        gB_PendingDuckJump[client] = GetEntProp(client, Prop_Send, "m_bDucking") && !GetEntProp(client, Prop_Send, "m_bDucked");
     }
 
     float stamina = gB_GotBotInfo[client] ? 0.0 : gF_JumpStamina[client];
