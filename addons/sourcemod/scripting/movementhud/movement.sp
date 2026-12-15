@@ -27,6 +27,10 @@ float gF_JumpStartOrigin[MAXPLAYERS + 1][3];
 float gF_JumpFloorZ[MAXPLAYERS + 1];
 bool gB_HasJumpFloor[MAXPLAYERS + 1];
 bool gB_LadderTakeoff[MAXPLAYERS + 1];
+float gF_TakeoffEdge[MAXPLAYERS + 1];
+int gI_TakeoffEdgeTicks[MAXPLAYERS + 1];
+float gF_LandingEdge[MAXPLAYERS + 1];
+float gF_LandingTime[MAXPLAYERS + 1];
 
 static bool OldOnGround[MAXPLAYERS + 1];
 static MoveType OldMoveType[MAXPLAYERS + 1];
@@ -39,6 +43,7 @@ bool gB_PendingFirstTickGain[MAXPLAYERS + 1];
 int gI_FirstTickGainArmTick[MAXPLAYERS + 1];
 
 #define MAX_TRACKED_TICKS 16
+#define EDGE_MAX_TICKS 32
 float gF_SpeedChange[MAXPLAYERS + 1][MAX_TRACKED_TICKS];
 
 // =====[ LISTENERS ]=====
@@ -59,6 +64,9 @@ void OnClientPutInServer_Movement(int client)
 
     gF_JumpStartOrigin[client] = view_as<float>({0.0, 0.0, 0.0});
     gB_HasJumpFloor[client] = false;
+    gF_TakeoffEdge[client] = -1.0;
+    gF_LandingEdge[client] = -1.0;
+    gF_LandingTime[client] = 0.0;
 
     OldOnGround[client] = false;
     OldMoveType[client] = MOVETYPE_NONE;
@@ -191,6 +199,11 @@ static void TrackMovement(int client, int tickcount)
     // Grabbing a ladder is a landing, so jump state resets like it does on ground.
     bool onLadder = moveType == MOVETYPE_LADDER;
 
+    if (onGround && !OldOnGround[client] && gB_DidTakeoff[client] && !gB_GotBotInfo[client])
+    {
+        DoLanding(client);
+    }
+
     if (onGround || onLadder)
     {
         ResetTakeoff(client);
@@ -282,6 +295,21 @@ static void DoTakeoff(int client, bool didJump)
     gB_LadderTakeoff[client] = OldMoveType[client] == MOVETYPE_LADDER;
     gB_HasJumpFloor[client] = TraceFloorZ(client, gF_JumpStartOrigin[client], gF_JumpFloorZ[client]);
 
+    gF_TakeoffEdge[client] = -1.0;
+    gI_TakeoffEdgeTicks[client] = -1;
+    if (gB_LadderTakeoff[client])
+    {
+        gF_TakeoffEdge[client] = LadderEdge(client, gF_JumpStartOrigin[client]);
+    }
+    else if (didJump && !gB_GotBotInfo[client])
+    {
+        float velocity[3];
+        Movement_GetTakeoffVelocity(client, velocity);
+        float floorZ = gB_HasJumpFloor[client] ? gF_JumpFloorZ[client] : gF_JumpStartOrigin[client][2];
+        gF_TakeoffEdge[client] = TakeoffEdge(client, gF_JumpStartOrigin[client], velocity, floorZ);
+        gI_TakeoffEdgeTicks[client] = TicksEarly(client, gF_JumpStartOrigin[client], velocity, EDGE_MAX_TICKS);
+    }
+
     if (didJump)
     {
         gB_DidCrouchJump[client] = Movement_GetDucking(client);
@@ -291,6 +319,16 @@ static void DoTakeoff(int client, bool didJump)
     gB_FirstTickGain[client] = false;
     gB_PendingFirstTickGain[client] = true;
     gI_FirstTickGainArmTick[client] = GetGameTickCount();
+}
+
+static void DoLanding(int client)
+{
+    float landing[3], floorZ;
+    Movement_GetNobugLandingOrigin(client, landing);
+    gF_LandingTime[client] = GetEngineTime();
+    gF_LandingEdge[client] = TraceFloorZ(client, landing, floorZ)
+        ? LandingEdge(client, landing, gF_JumpStartOrigin[client], floorZ)
+        : -1.0;
 }
 
 // Up to 2u under a bhop's feet.

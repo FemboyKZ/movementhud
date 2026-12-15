@@ -41,6 +41,15 @@ enum
 
 enum
 {
+    EdgeMode_None = 0,
+    EdgeMode_Takeoff,
+    EdgeMode_Landing,
+    EdgeMode_Both,
+    EdgeMode_COUNT
+};
+
+enum
+{
     SpeedKeyColor_None = 0,
     SpeedKeyColor_Speed,
     SpeedKeyColor_GainInstant,

@@ -1,9 +1,13 @@
 static Handle DistPredHudSync;
+static Handle EdgeHudSync;
 
 MHudBoolPreference DistPredMode;
 MHudXYPreference DistPredPosition;
 MHudRGBPreference DistPredColor;
 MHudBoolPreference DistPredTierColor;
+MHudEnumPreference DistPredEdge;
+MHudXYPreference DistPredEdgePosition;
+MHudRGBPreference DistPredEdgeColor;
 
 // GOKZ jumpstat tier RGB colors (from sourcemod-colors.inc)
 static int DistPredTierRGB[DISTANCETIER_COUNT][3] =
@@ -16,6 +20,16 @@ static int DistPredTierRGB[DISTANCETIER_COUNT][3] =
     { 255, 215, 0 },   // Ownage - gold
     { 218, 112, 214 }  // Wrecker - orchid
 };
+
+static const char EdgeModes[EdgeMode_COUNT][] =
+{
+    "Disabled",
+    "Takeoff",
+    "Landing",
+    "Takeoff and landing"
+};
+
+#define EDGE_HOLD_TIME 1.0
 
 // Tier distance thresholds loaded from GOKZ config
 // Indexed by [jumpType][mode][tier]
@@ -37,6 +51,10 @@ void OnPluginStart_Elements_Other_DistPred()
 
     DistPredColor = new MHudRGBPreference("distpred_color", "Distance Prediction - Color", 255, 80, 0);
     DistPredTierColor = new MHudBoolPreference("distpred_tier_color", "Distance Prediction - Use Tier Colors", false);
+    EdgeHudSync = CreateHudSynchronizer();
+    DistPredEdge = new MHudEnumPreference("distpred_edge", "Distance Prediction - Edge", EdgeModes, sizeof(EdgeModes) - 1, EdgeMode_None);
+    DistPredEdgePosition = new MHudXYPreference("distpred_edge_position", "Distance Prediction - Edge Position", -1, 655);
+    DistPredEdgeColor = new MHudRGBPreference("distpred_edge_color", "Distance Prediction - Edge Color", 255, 255, 255);
 }
 
 void OnMapStart_DistPredTiers()
@@ -112,9 +130,16 @@ static int GetDistPredTier(float distance, int jumpType, int mode)
 
 void OnGameFrame_Element_DistPred(int client, int target)
 {
-    if (!DistPredMode.GetBool(client))
+    bool showDistance = DistPredMode.GetBool(client);
+    int edgeMode = DistPredEdge.GetInt(client);
+    if (!showDistance && edgeMode == EdgeMode_None)
     {
         return;
+    }
+
+    if (edgeMode != EdgeMode_None)
+    {
+        DrawEdge(client, target, edgeMode);
     }
 
     bool onGround = gB_GotBotInfo[target] ? gH_BotInfo[target].OnGround : Movement_GetOnGround(target);
@@ -124,7 +149,7 @@ void OnGameFrame_Element_DistPred(int client, int target)
     }
 
     float totalDistance;
-    if (!GetPredictedDistance(target, totalDistance))
+    if (!showDistance || !GetPredictedDistance(target, totalDistance))
     {
         return;
     }
@@ -148,6 +173,43 @@ void OnGameFrame_Element_DistPred(int client, int target)
 
     SetHudTextParams(xy[0], xy[1], GetTextHoldTimeMHUD(client), rgb[0], rgb[1], rgb[2], 255, _, _, 0.0, 0.0);
     ShowSyncHudText(client, DistPredHudSync, "%.1f", totalDistance);
+}
+
+static void DrawEdge(int client, int target, int edgeMode)
+{
+    // Not cut short by the next jump, so a bhop still shows its landing.
+    bool held = gF_LandingTime[target] > 0.0 && GetEngineTime() - gF_LandingTime[target] <= EDGE_HOLD_TIME;
+    if (!gB_DidTakeoff[target] && !held)
+    {
+        return;
+    }
+
+    char buffer[64];
+    if (edgeMode != EdgeMode_Landing && gF_TakeoffEdge[target] >= 0.0)
+    {
+        FormatEx(buffer, sizeof(buffer), "Edge %.2f", gF_TakeoffEdge[target]);
+        // A bhop's takeoff is its landing.
+        if (gI_DistPredJumpType[target] == JumpType_LongJump && gI_TakeoffEdgeTicks[target] >= 0)
+        {
+            Format(buffer, sizeof(buffer), "%s | %dt", buffer, gI_TakeoffEdgeTicks[target]);
+        }
+    }
+    if (held && edgeMode != EdgeMode_Takeoff && gF_LandingEdge[target] >= 0.0)
+    {
+        Format(buffer, sizeof(buffer), "%s%sLand %.2f", buffer, buffer[0] ? "\n" : "", gF_LandingEdge[target]);
+    }
+    if (!buffer[0])
+    {
+        return;
+    }
+
+    int rgb[3];
+    DistPredEdgeColor.GetRGB(client, rgb);
+    float xy[2];
+    DistPredEdgePosition.GetXY(client, xy);
+
+    SetHudTextParams(xy[0], xy[1], GetTextHoldTimeMHUD(client), rgb[0], rgb[1], rgb[2], 255, _, _, 0.0, 0.0);
+    ShowSyncHudText(client, EdgeHudSync, "%s", buffer);
 }
 
 // Once per target and tick: every spectator draws the same one, and a ladder jump's prediction traces.

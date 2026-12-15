@@ -16,6 +16,14 @@ SM 1.12+
 
 > :warning: **If you are using KZTimer**: This doesn't work.
 
+## **Differences** - FKZ
+
+- Distance prediction for jumpstats based on [7yPh00N's plugin](https://github.com/7yPh00N/Distance_Prediction_Plugin)
+- Edge at takeoff, as jumpstats measures it, how many ticks early the jump was, and how far past the edge you landed
+- Pixelsurf, edgebug, texturebug and head bounce indicators
+- Minijump indicator: CJ no longer lights for a minijump
+- Lots of fixes
+
 ## **Differences** - LoB
 
 - Is now fully integrated into GOKZ, no tracking module required.
@@ -31,10 +39,3 @@ SM 1.12+
 
 - JB and PERF indicator colors.
 - Pref handling bugfix.
-
-## **Differences** - FKZ
-
-- Distance prediction for jumpstats based on [7yPh00N's plugin](https://github.com/7yPh00N/Distance_Prediction_Plugin)
-- Pixelsurf, edgebug, texturebug and head bounce indicators
-- Minijump indicator: CJ no longer lights for a minijump
-- Lots of fixes

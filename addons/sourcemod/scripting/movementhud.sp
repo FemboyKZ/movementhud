@@ -31,6 +31,7 @@ bool gB_GOKZReplays;
 #include "movementhud/elements/speed.sp"
 #include "movementhud/elements/indicators.sp"
 #include "movementhud/prediction.sp"
+#include "movementhud/edge.sp"
 #include "movementhud/elements/distpred.sp"
 
 #include "movementhud/preferences.sp"
