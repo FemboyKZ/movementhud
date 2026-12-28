@@ -1,8 +1,8 @@
 enum struct Preference
 {
-    char Id[24];
-    char Name[64];
-    char DefaultValue[100];
+    char Id[MHUD_MAX_ID];
+    char Name[MHUD_MAX_NAME];
+    char DefaultValue[MHUD_MAX_VALUE];
 
     Cookie Cookie;
     Handle OwningPlugin;
@@ -42,7 +42,7 @@ int DisposePreferencesForPlugin(Handle plugin)
 {
     int disposedCount = 0;
 
-    for (int i = g_Preferences.Length - 1; i > 0; i--)
+    for (int i = g_Preferences.Length - 1; i >= 0; i--)
     {
         Preference preference;
         g_Preferences.GetArray(i, preference);
@@ -137,9 +137,15 @@ void GetPreferenceValue(int client, Preference preference, char buffer[MHUD_MAX_
     char value[MHUD_MAX_VALUE];
     preference.Cookie.Get(client, value, sizeof(value));
 
-    buffer = !StrEqual(value, "")
-        ? value
-        : preference.DefaultValue;
+    if (!StrEqual(value, ""))
+    {
+        buffer = value;
+    }
+    // The default comes from a file edited by hand.
+    else if (!Call_InputHandler(client, preference, preference.DefaultValue, buffer))
+    {
+        buffer = preference.DefaultValue;
+    }
 
     SetPreferenceValueCache(client, preference, buffer);
 }
@@ -171,6 +177,11 @@ bool SetPreferenceValue(int client, Preference preference, char[] value)
     preference.Cookie.Set(client, buffer);
 
     SetPreferenceValueCache(client, preference, buffer);
+
+    // TODO: Would the users care about the old value?
+    // This forward doesn't necessarily mean that the value changed
+    // We can go from value 1 -> value 1, this is still a "set" being done
+    Call_OnPreferenceValueSet(client, preference.Id, buffer);
     return true;
 }
 
@@ -288,11 +299,6 @@ static void SetPreferenceValueCache(int client, Preference preference, char valu
     IntToString(client, szClientIdx, sizeof(szClientIdx));
 
     preference.ValueCache.SetString(szClientIdx, value);
-
-    // TODO: Would the users care about the old value?
-    // This forward doesn't necessarily mean that the value changed
-    // We can go from value 1 -> value 1, this is still a "set" being done
-    Call_OnPreferenceValueSet(client, preference.Id, value);
 }
 
 static void InvalidatePreferencesValueCache(int client)

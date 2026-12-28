@@ -15,7 +15,7 @@ static char XYMapping[][][] =
 
 static void StringToXY(const char[] str, int xy[2])
 {
-    char entries[2][4];
+    char entries[2][5];
     ExplodeString(str, " ", entries, sizeof(entries), sizeof(entries[]));
 
     xy[0] = MHud_ClampInt(StringToInt(entries[0]), -1, 1000);

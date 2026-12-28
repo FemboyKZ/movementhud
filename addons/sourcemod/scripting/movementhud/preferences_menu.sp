@@ -4,17 +4,16 @@ enum
     Category_Keys,
     Category_Indicators,
     Category_DistPred,
-    Category_General
+    Category_General,
+    Category_COUNT
 };
 
 static bool gB_InAdvMode[MAXPLAYERS + 1];
-static bool gB_FromMainMenu[MAXPLAYERS + 1];
 static int gI_CategoryFilter[MAXPLAYERS + 1];
 
 void OnClientPutInServer_PreferencesMenu(int client)
 {
     gB_InAdvMode[client] = false;
-    gB_FromMainMenu[client] = false;
     gI_CategoryFilter[client] = Category_Speed;
 }
 
@@ -67,26 +66,28 @@ void DisplayMainMenu(int client)
 void DisplayCategoryMenu(int client, bool advanced)
 {
     gB_InAdvMode[client] = advanced;
-    gB_FromMainMenu[client] = true;
 
     Menu menu = new Menu(MenuHandler_Category);
     menu.SetTitle("MovementHUD %.20s\n%s\nSelect a category:\n ", MHUD_VERSION, MHUD_SOURCE_URL);
 
-    menu.AddItem("0", "Speed Display");
-    menu.AddItem("1", "Key Display");
-    menu.AddItem("2", "Indicators");
-    menu.AddItem("3", "Distance Prediction");
-    menu.AddItem("4", "General");
+    for (int category = 0; category < Category_COUNT; category++)
+    {
+        char info[4];
+        IntToString(category, info, sizeof(info));
+
+        char name[32];
+        GetCategoryName(category, name, sizeof(name));
+        menu.AddItem(info, name);
+    }
 
     menu.ExitButton = true;
     menu.ExitBackButton = true;
     menu.Display(client, MENU_TIME_FOREVER);
 }
 
-void DisplayPreferencesMenu(int client, bool advanced, bool fromMainMenu = false, int displayAt = 0)
+void DisplayPreferencesMenu(int client, bool advanced, int displayAt = 0)
 {
     gB_InAdvMode[client] = advanced;
-    gB_FromMainMenu[client] = fromMainMenu;
 
     int category = gI_CategoryFilter[client];
 
@@ -158,7 +159,7 @@ void DisplayPreferencesMenu(int client, bool advanced, bool fromMainMenu = false
 
 void RedisplayPreferencesMenu(int client, int displayAt = 0)
 {
-    DisplayPreferencesMenu(client, gB_InAdvMode[client], gB_FromMainMenu[client], displayAt);
+    DisplayPreferencesMenu(client, gB_InAdvMode[client], displayAt);
 }
 
 public int MenuHandler_Main(Menu menu, MenuAction action, int param1, int param2)
@@ -186,7 +187,7 @@ public int MenuHandler_Category(Menu menu, MenuAction action, int param1, int pa
         menu.GetItem(param2, selection, sizeof(selection));
 
         gI_CategoryFilter[param1] = StringToInt(selection);
-        DisplayPreferencesMenu(param1, gB_InAdvMode[param1], true);
+        DisplayPreferencesMenu(param1, gB_InAdvMode[param1]);
     }
     else if (action == MenuAction_Cancel && param2 == MenuCancel_ExitBack)
     {

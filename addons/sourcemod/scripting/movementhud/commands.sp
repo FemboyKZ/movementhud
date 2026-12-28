@@ -27,6 +27,11 @@ void HookPreferenceCommand(Preference preference)
 
 public Action Command_MHud(int client, int args)
 {
+    if (IsServerConsole(client))
+    {
+        return Plugin_Handled;
+    }
+
     char mode[32];
     GetCmdArg(1, mode, sizeof(mode));
 
@@ -34,13 +39,13 @@ public Action Command_MHud(int client, int args)
         || StrEqual(mode, "adv")
         || StrEqual(mode, "advanced")
     ) {
-        DisplayPreferencesMenu(client, true);
+        DisplayCategoryMenu(client, true);
         return Plugin_Handled;
     }
 
     if (StrEqual(mode, "s") || StrEqual(mode, "simple"))
     {
-        DisplayPreferencesMenu(client, false);
+        DisplayCategoryMenu(client, false);
         return Plugin_Handled;
     }
 
@@ -50,7 +55,12 @@ public Action Command_MHud(int client, int args)
 
 public Action Command_MHud_Export(int client, int args)
 {
-    char code[256];
+    if (IsServerConsole(client))
+    {
+        return Plugin_Handled;
+    }
+
+    char code[PREFERENCES_CODE_SIZE];
     GeneratePreferencesCode(client, code, sizeof(code));
 
     PrintToConsole(client, "%s\n", code);
@@ -59,8 +69,14 @@ public Action Command_MHud_Export(int client, int args)
 
 public Action Command_MHud_Import(int client, int args)
 {
-    char code[256];
+    if (IsServerConsole(client))
+    {
+        return Plugin_Handled;
+    }
+
+    char code[PREFERENCES_CODE_SIZE];
     GetCmdArgString(code, sizeof(code));
+    StripQuotes(code);
 
     bool loaded = LoadFromPreferencesCode(client, code);
     if (!loaded)
@@ -111,6 +127,11 @@ public Action Command_MHud_Preferences(int client, int args)
 
 public Action Command_Preference(int client, int args)
 {
+    if (IsServerConsole(client))
+    {
+        return Plugin_Handled;
+    }
+
     char cmdName[64];
     GetCmdArg(0, cmdName, sizeof(cmdName));
 
@@ -138,6 +159,13 @@ public Action Command_Preference(int client, int args)
 
     if (StrEqual(action, "set", false))
     {
+        if (valueIdx == -1)
+        {
+            PrintSetUsage(client, preference);
+            return Plugin_Handled;
+        }
+
+        StripQuotes(szArgs[valueIdx]);
         HandleSetCommand(client, preference, szArgs[valueIdx]);
         return Plugin_Handled;
     }
@@ -174,6 +202,17 @@ public Action Command_Preference(int client, int args)
 
 // =====[ PRIVATE ]=====
 
+static bool IsServerConsole(int client)
+{
+    if (client != 0)
+    {
+        return false;
+    }
+
+    PrintToServer("%s This command is for players only", MHUD_TAG_RAW);
+    return true;
+}
+
 static void HandleGetCommand(int client, Preference preference)
 {
     char value[MHUD_MAX_VALUE];
@@ -182,20 +221,19 @@ static void HandleGetCommand(int client, Preference preference)
     PrintToConsole(client, "%s %s: %s", MHUD_TAG_RAW, preference.Name, value);
 }
 
+static void PrintSetUsage(int client, Preference preference)
+{
+    char format[64];
+    GetPreferenceFormat(true, preference, format, sizeof(format));
+
+    char cmdName[64];
+    GetCmdArg(0, cmdName, sizeof(cmdName));
+
+    PrintToConsole(client, "Usage: %s set %s", cmdName, format);
+}
+
 static void HandleSetCommand(int client, Preference preference, char[] value)
 {
-    if (GetCmdArgs() <= 1)
-    {
-        char format[64];
-        GetPreferenceFormat(true, preference, format, sizeof(format));
-
-        char cmdName[64];
-        GetCmdArg(0, cmdName, sizeof(cmdName));
-
-        PrintToConsole(client, "Usage: %s set %s", cmdName, format);
-        return;
-    }
-
     bool isSet = SetPreferenceValue(client, preference, value);
     if (!isSet)
     {
@@ -250,6 +288,11 @@ static void HandleCycleCommand(int client, Preference preference)
 static void HandleResetCommand(int client, Preference preference)
 {
     // TODO: Param to bypass hooks?
-    SetPreferenceValue(client, preference, preference.DefaultValue);
+    bool isSet = SetPreferenceValue(client, preference, preference.DefaultValue);
+    if (!isSet)
+    {
+        return;
+    }
+
     PrintChangeMessage(client, preference);
 }

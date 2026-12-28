@@ -78,13 +78,7 @@ public any Native_PreferenceSetInputHandler(Handle plugin, int numParams)
     Function handler = GetNativeFunction(2);
 
     Preference preference;
-
-    bool found = GetPreferenceByThisParam(thisParam, preference);
-    if (!found)
-    {
-        ThrowNativeError(SP_ERROR_NATIVE, "Invalid preference");
-        return INVALID_HANDLE;
-    }
+    GetOwnPreference(plugin, thisParam, preference);
 
     preference.InputHandler = handler;
     SavePreference(preference);
@@ -98,13 +92,7 @@ public any Native_PreferenceSetDisplayHandler(Handle plugin, int numParams)
     Function handler = GetNativeFunction(2);
 
     Preference preference;
-
-    bool found = GetPreferenceByThisParam(thisParam, preference);
-    if (!found)
-    {
-        ThrowNativeError(SP_ERROR_NATIVE, "Invalid preference");
-        return INVALID_HANDLE;
-    }
+    GetOwnPreference(plugin, thisParam, preference);
 
     preference.DisplayHandler = handler;
     SavePreference(preference);
@@ -118,13 +106,7 @@ public any Native_PreferenceSetGetNextHandler(Handle plugin, int numParams)
     Function handler = GetNativeFunction(2);
 
     Preference preference;
-
-    bool found = GetPreferenceByThisParam(thisParam, preference);
-    if (!found)
-    {
-        ThrowNativeError(SP_ERROR_NATIVE, "Invalid preference");
-        return INVALID_HANDLE;
-    }
+    GetOwnPreference(plugin, thisParam, preference);
 
     preference.GetNextHandler = handler;
     SavePreference(preference);
@@ -208,8 +190,7 @@ public int Native_SetPreferenceValue(Handle plugin, int numParams)
     char buffer[MHUD_MAX_VALUE];
     GetNativeString(3, buffer, sizeof(buffer));
 
-    SetPreferenceValue(client, preference, buffer);
-    return true;
+    return SetPreferenceValue(client, preference, buffer);
 }
 
 public any Native_PreferenceSetMetadata(Handle plugin, int numParams)
@@ -217,13 +198,7 @@ public any Native_PreferenceSetMetadata(Handle plugin, int numParams)
     StringMap thisParam = GetNativeCell(1);
 
     Preference preference;
-
-    bool found = GetPreferenceByThisParam(thisParam, preference);
-    if (!found)
-    {
-        ThrowNativeError(SP_ERROR_NATIVE, "Invalid preference");
-        return INVALID_HANDLE;
-    }
+    GetOwnPreference(plugin, thisParam, preference);
 
     char key[128];
     GetNativeString(2, key, sizeof(key));
@@ -240,13 +215,7 @@ public any Native_PreferenceSetMetadataCell(Handle plugin, int numParams)
     StringMap thisParam = GetNativeCell(1);
 
     Preference preference;
-
-    bool found = GetPreferenceByThisParam(thisParam, preference);
-    if (!found)
-    {
-        ThrowNativeError(SP_ERROR_NATIVE, "Invalid preference");
-        return INVALID_HANDLE;
-    }
+    GetOwnPreference(plugin, thisParam, preference);
 
     char key[128];
     GetNativeString(2, key, sizeof(key));
@@ -255,4 +224,16 @@ public any Native_PreferenceSetMetadataCell(Handle plugin, int numParams)
 
     preference.Metadata.SetValue(key, value);
     return thisParam;
+}
+
+static void GetOwnPreference(Handle plugin, StringMap thisParam, Preference preference)
+{
+    if (!GetPreferenceByThisParam(thisParam, preference))
+    {
+        ThrowNativeError(SP_ERROR_NATIVE, "Invalid preference");
+    }
+    if (preference.OwningPlugin != plugin)
+    {
+        ThrowNativeError(SP_ERROR_NATIVE, "Preference \"%s\" belongs to another plugin", preference.Id);
+    }
 }

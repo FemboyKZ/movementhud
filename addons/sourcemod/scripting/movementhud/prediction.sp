@@ -53,7 +53,7 @@ stock bool PredictLandingTraced(int client, const float origin[3], const float v
         next[0] = pos[0] + velocity[0] * dt;
         next[1] = pos[1] + velocity[1] * dt;
         next[2] = pos[2] + vz * dt;
-        TR_TraceHullFilter(pos, next, mins, maxs, MASK_PLAYERSOLID, PredictionTraceFilter, client);
+        TR_TraceHullFilter(pos, next, mins, maxs, MASK_PLAYERSOLID, TraceFilterIgnorePlayer, client);
         if (TR_DidHit())
         {
             float normal[3];
@@ -69,9 +69,4 @@ stock bool PredictLandingTraced(int client, const float origin[3], const float v
         vz -= halfGravity;
     }
     return false;
-}
-
-stock bool PredictionTraceFilter(int entity, int contentsMask, any data)
-{
-    return entity != view_as<int>(data) && (entity < 1 || entity > MaxClients);
 }

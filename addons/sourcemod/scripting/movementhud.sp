@@ -1,6 +1,4 @@
-#include <sdkhooks>
 #include <sdktools>
-#include <topmenus>
 #include <sourcemod>
 #include <clientprefs>
 #include <movementapi>
@@ -25,6 +23,7 @@ bool gB_GOKZReplays;
 #include <movementhud>
 
 #include "movementhud/utils.sp"
+#include "movementhud/world.sp"
 #include "movementhud/movement.sp"
 #include "movementhud/elements/misc.sp"
 #include "movementhud/elements/keys.sp"
@@ -75,8 +74,8 @@ public void OnPluginStart()
 
 	OnPluginStart_PreferencesCode();
 
-	Call_OnReady();
 	gB_IsReady = true;
+	Call_OnReady();
 
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -107,6 +106,11 @@ public void OnLibraryRemoved(const char[] name)
 	gB_GOKZReplays = gB_GOKZReplays && !StrEqual(name, "gokz-replays");
 }
 
+public void OnNotifyPluginUnloaded(Handle plugin)
+{
+	DisposePreferencesForPlugin(plugin);
+}
+
 public void OnClientPutInServer(int client)
 {
 	OnClientPutInServer_Movement(client);
@@ -114,7 +118,11 @@ public void OnClientPutInServer(int client)
 	OnClientPutInServer_DistPred(client);
 	OnClientPutInServer_Preferences(client);
 	OnClientPutInServer_PreferencesMenu(client);
-	OnClientPutInServer_PreferencesChatInput(client);
+}
+
+public void OnClientDisconnect(int client)
+{
+	OnClientDisconnect_PreferencesChatInput(client);
 }
 
 public void OnClientCookiesCached(int client)
@@ -131,7 +139,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 
 public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float vel[3], const float angles[3], int weapon, int subtype, int cmdnum, int tickcount, int seed, const int mouse[2])
 {
-	OnPlayerRunCmdPost_Movement(client, buttons, mouse, tickcount);
+	OnPlayerRunCmdPost_Movement(client, buttons, mouse);
 	OnPlayerRunCmdPost_JBTiming(client, buttons);
 }
 

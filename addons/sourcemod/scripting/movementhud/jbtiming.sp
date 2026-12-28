@@ -9,6 +9,7 @@ bool gB_JBNoWindow[MAXPLAYERS + 1];
 float gF_JBTime[MAXPLAYERS + 1];
 
 static int JBCmd[MAXPLAYERS + 1];
+static int JBWatchedTick[MAXPLAYERS + 1];
 static int JBOldButtons[MAXPLAYERS + 1];
 static bool JBDuckedAtStart[MAXPLAYERS + 1];
 static int JBGroundCmds[MAXPLAYERS + 1];
@@ -24,9 +25,16 @@ void OnClientPutInServer_JBTiming(int client)
 {
     gF_JBTime[client] = 0.0;
     JBCmd[client] = 0;
+    JBWatchedTick[client] = 0;
     JBOldButtons[client] = 0;
     JBGroundCmds[client] = 0;
     ResetJBAttempt(client);
+}
+
+// Saves the floor trace for players nobody's HUD times.
+void WatchJBTiming(int client)
+{
+    JBWatchedTick[client] = GetGameTickCount();
 }
 
 static void ResetJBAttempt(int client)
@@ -43,7 +51,8 @@ void OnPlayerRunCmd_JBTiming(int client)
     {
         return;
     }
-    if (!IsPlayerAlive(client) || GetEntityMoveType(client) != MOVETYPE_WALK)
+    if (GetGameTickCount() - JBWatchedTick[client] > UpdateSpeed_COUNT
+        || !IsPlayerAlive(client) || GetEntityMoveType(client) != MOVETYPE_WALK)
     {
         ResetJBAttempt(client);
         return;
@@ -92,7 +101,7 @@ void OnPlayerRunCmdPost_JBTiming(int client, int buttons)
         return;
     }
 
-    if (JBUncrouchCmd[client] < 0 && JBDuckedAtStart[client] && (old & IN_DUCK) && !(buttons & IN_DUCK))
+    if (JBDuckedAtStart[client] && (old & IN_DUCK) && !(buttons & IN_DUCK))
     {
         JBUncrouchCmd[client] = JBCmd[client];
     }
@@ -103,8 +112,6 @@ void OnPlayerRunCmdPost_JBTiming(int client, int buttons)
     if (JBUncrouchCmd[client] >= 0 && JBJumpCmd[client] >= 0)
     {
         ResolveJBAttempt(client);
-        JBUncrouchCmd[client] = -1;
-        JBJumpCmd[client] = -1;
     }
 }
 
@@ -151,16 +158,23 @@ static void ResolveJBAttempt(int client)
     }
 
     int maxCmds = JBMaxCmds();
-    if (Abs(uncrouch - window) > maxCmds || Abs(JBJumpCmd[client] - window) > maxCmds)
+    int jump = JBJumpCmd[client];
+    bool uncrouchTooEarly = window - uncrouch > maxCmds;
+    bool jumpTooEarly = window - jump > maxCmds;
+    if (uncrouchTooEarly || jumpTooEarly)
+    {
+        // The other input may still pair with a later one.
+        JBUncrouchCmd[client] = uncrouchTooEarly ? -1 : uncrouch;
+        JBJumpCmd[client] = jumpTooEarly ? -1 : jump;
+        return;
+    }
+    JBUncrouchCmd[client] = -1;
+    JBJumpCmd[client] = -1;
+    if (uncrouch - window > maxCmds || jump - window > maxCmds)
     {
         return;
     }
     gI_JBOffset[client] = uncrouch - window;
     gB_JBNoWindow[client] = noWindow;
     gF_JBTime[client] = GetEngineTime();
-}
-
-static int Abs(int value)
-{
-    return value < 0 ? -value : value;
 }

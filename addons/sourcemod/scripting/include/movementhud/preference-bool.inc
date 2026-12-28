@@ -14,7 +14,7 @@ static bool StringToBool(const char[] str)
 {
     for (int i = 0; i < sizeof(TruthyValues); i++)
     {
-        if (StrEqual(str, TruthyValues[i]))
+        if (StrEqual(str, TruthyValues[i], false))
         {
             return true;
         }

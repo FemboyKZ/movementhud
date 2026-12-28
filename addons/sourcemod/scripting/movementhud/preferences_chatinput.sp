@@ -3,7 +3,7 @@ static Handle InputTimer[MAXPLAYERS + 1];
 static int InputMenuSelection[MAXPLAYERS + 1];
 static char InputPreferenceId[MAXPLAYERS + 1][MHUD_MAX_ID];
 
-void OnClientPutInServer_PreferencesChatInput(int client)
+void OnClientDisconnect_PreferencesChatInput(int client)
 {
 	ResetWaitForPreferenceChatInputFromClient(client);
 }
@@ -95,8 +95,10 @@ static void HandleResetInput(int client, char preferenceId[MHUD_MAX_ID])
 		return;
 	}
 
-	SetPreferenceValue(client, preference, preference.DefaultValue);
-	PrintChangeMessage(client, preference);
+	if (SetPreferenceValue(client, preference, preference.DefaultValue))
+	{
+		PrintChangeMessage(client, preference);
+	}
 }
 
 static void HandlePreferenceInput(int client, char preferenceId[MHUD_MAX_ID], char input[MHUD_MAX_VALUE])
@@ -109,8 +111,10 @@ static void HandlePreferenceInput(int client, char preferenceId[MHUD_MAX_ID], ch
 		return;
 	}
 
-	SetPreferenceValue(client, preference, input);
-	PrintChangeMessage(client, preference);
+	if (SetPreferenceValue(client, preference, input))
+	{
+		PrintChangeMessage(client, preference);
+	}
 }
 
 static void ResetWaitForPreferenceChatInputFromClient(int client, bool fromTimer = false)
@@ -125,7 +129,6 @@ static void ResetWaitForPreferenceChatInputFromClient(int client, bool fromTimer
 	// Avoid manually deleting the handle when reset is called from the timer callback.
 	if (!fromTimer && timer != null)
 	{
-		delete InputTimer[client];
 		delete timer;
 	}
 }

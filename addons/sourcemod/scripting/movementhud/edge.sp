@@ -14,7 +14,7 @@ stock float TakeoffEdge(int client, const float origin[3], const float velocity[
     start = end;
     start[coordDist] += EDGE_REACH * distSign;
 
-    TR_TraceRayFilter(start, end, MASK_PLAYERSOLID, RayType_EndPoint, EdgeTraceFilter, client);
+    TR_TraceRayFilter(start, end, MASK_PLAYERSOLID, RayType_EndPoint, TraceFilterIgnorePlayer, client);
     if (!TR_DidHit())
     {
         return -1.0;
@@ -48,7 +48,7 @@ stock float LandingEdge(int client, const float landing[3], const float takeoff[
     start = end;
     start[coordDist] -= (EDGE_REACH + 2.0) * distSign;
 
-    TR_TraceRayFilter(start, end, MASK_PLAYERSOLID, RayType_EndPoint, EdgeTraceFilter, client);
+    TR_TraceRayFilter(start, end, MASK_PLAYERSOLID, RayType_EndPoint, TraceFilterIgnorePlayer, client);
     if (!TR_DidHit())
     {
         return -1.0;
@@ -75,7 +75,7 @@ stock float LadderEdge(int client, const float origin[3])
     float end[3];
     end = origin;
     end[coordDist] += normal[coordDist] > 0.0 ? -27.0 : 27.0;
-    TR_TraceHullFilter(origin, end, mins, maxs, MASK_PLAYERSOLID, EdgeTraceFilter, client);
+    TR_TraceHullFilter(origin, end, mins, maxs, MASK_PLAYERSOLID, TraceFilterIgnorePlayer, client);
     if (!TR_DidHit())
     {
         return -1.0;
@@ -101,7 +101,7 @@ stock int TicksEarly(int client, const float origin[3], const float velocity[3],
         pos[2] = origin[2];
         end = pos;
         end[2] -= drop;
-        TR_TraceHullFilter(pos, end, mins, maxs, MASK_PLAYERSOLID, EdgeTraceFilter, client);
+        TR_TraceHullFilter(pos, end, mins, maxs, MASK_PLAYERSOLID, TraceFilterIgnorePlayer, client);
         float normal[3];
         TR_GetPlaneNormal(null, normal);
         if (!TR_DidHit() || normal[2] < 0.7)
@@ -110,9 +110,4 @@ stock int TicksEarly(int client, const float origin[3], const float velocity[3],
         }
     }
     return -1;
-}
-
-stock bool EdgeTraceFilter(int entity, int contentsMask, any data)
-{
-    return entity != view_as<int>(data) && (entity < 1 || entity > MaxClients);
 }

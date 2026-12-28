@@ -1,4 +1,9 @@
-static int CurrentRevision = 3;
+// The longest values make 288 bytes of JSON. A console command holds 512 characters.
+#define PREFERENCES_JSON_SIZE 384
+#define PREFERENCES_CODE_SIZE 512
+#define MAX_PREFERENCES_IN_CODE 64
+
+static int CurrentRevision = 4;
 static ArrayList PreferencesInCode;
 
 void OnPluginStart_PreferencesCode()
@@ -49,11 +54,30 @@ void OnPluginStart_PreferencesCode()
     PreferencesInCode.Push(IndicatorsPBColor);
 
     PreferencesInCode.Push(DistPredTierColor);
+
+    // Revision 4
+    PreferencesInCode.Push(KeysSpaceMode);
+    PreferencesInCode.Push(UpdateSpeed);
+    PreferencesInCode.Push(IndicatorsMJEnabled);
+    PreferencesInCode.Push(IndicatorsEBEnabled);
+    PreferencesInCode.Push(IndicatorsPXEnabled);
+    PreferencesInCode.Push(IndicatorsTBEnabled);
+    PreferencesInCode.Push(IndicatorsHBEnabled);
+    PreferencesInCode.Push(IndicatorsCrouchEnabled);
+    PreferencesInCode.Push(IndicatorsAbbreviations);
+    PreferencesInCode.Push(DistPredMode);
+    PreferencesInCode.Push(DistPredPosition);
+    PreferencesInCode.Push(DistPredColor);
+    PreferencesInCode.Push(DistPredEdge);
+    PreferencesInCode.Push(DistPredEdgePosition);
+    PreferencesInCode.Push(DistPredEdgeColor);
+    PreferencesInCode.Push(DistPredJB);
 }
 
 void GeneratePreferencesCode(int client, char[] buffer, int maxlength)
 {
-    JSON_Array hData = new JSON_Array(JSON_Type_String);
+    // As an array, the longest values don't fit a console command.
+    char data[PREFERENCES_JSON_SIZE];
 
     for (int i = 0; i < PreferencesInCode.Length; i++)
     {
@@ -62,14 +86,14 @@ void GeneratePreferencesCode(int client, char[] buffer, int maxlength)
         char value[MHUD_MAX_VALUE];
         preference.GetValue(client, value);
 
-        hData.PushString(value);
+        Format(data, sizeof(data), "%s%s%s", data, i ? "," : "", value);
     }
 
     JSON_Object hObj = new JSON_Object();
     hObj.SetInt("rev", CurrentRevision);
-    hObj.SetObject("data", hData);
+    hObj.SetString("data", data);
 
-    char json[256];
+    char json[PREFERENCES_JSON_SIZE];
     hObj.Encode(json, sizeof(json));
 
     EncodeBase64(buffer, maxlength, json);
@@ -78,7 +102,7 @@ void GeneratePreferencesCode(int client, char[] buffer, int maxlength)
 
 bool LoadFromPreferencesCode(int client, const char[] code)
 {
-    char json[256];
+    char json[PREFERENCES_JSON_SIZE];
     DecodeBase64(json, sizeof(json), code);
 
     JSON_Object hObj = json_decode(json);
@@ -94,39 +118,50 @@ bool LoadFromPreferencesCode(int client, const char[] code)
         return false;
     }
 
-    JSON_Array hData = view_as<JSON_Array>(hObj.GetObject("data"));
-    if (hData == null)
+    char values[MAX_PREFERENCES_IN_CODE][MHUD_MAX_VALUE];
+    int count = ReadCodeValues(hObj, revision, values);
+    json_cleanup_and_delete(hObj);
+
+    for (int i = 0; i < count && i < PreferencesInCode.Length; i++)
     {
-        json_cleanup_and_delete(hObj);
-        return false;
-    }
-
-    int len = MHud_ClampInt(hData.Length, 0, PreferencesInCode.Length);
-
-    for (int i = 0; i < len; i++)
-    {
-        JSONCellType type = hData.GetType(i);
-        if (type != JSON_Type_String)
-        {
-            json_cleanup_and_delete(hObj);
-            return false;
-        }
-
         MHudPreference preference = PreferencesInCode.Get(i);
-
-        char value[MHUD_MAX_VALUE];
-        hData.GetString(i, value, sizeof(value));
 
         if (revision <= 2)
         {
-            TransformOldPosition(preference, value);
+            TransformOldPosition(preference, values[i]);
         }
 
-        preference.SetValue(client, value);
+        preference.SetValue(client, values[i]);
     }
 
-    json_cleanup_and_delete(hObj);
-    return true;
+    return count > 0;
+}
+
+static int ReadCodeValues(JSON_Object hObj, int revision, char values[MAX_PREFERENCES_IN_CODE][MHUD_MAX_VALUE])
+{
+    if (revision >= 4)
+    {
+        char data[PREFERENCES_JSON_SIZE];
+        return hObj.GetString("data", data, sizeof(data))
+            ? ExplodeString(data, ",", values, sizeof(values), sizeof(values[]))
+            : 0;
+    }
+
+    JSON_Array hData = view_as<JSON_Array>(hObj.GetObject("data"));
+    if (hData == null)
+    {
+        return 0;
+    }
+
+    int count = MHud_ClampInt(hData.Length, 0, sizeof(values));
+    for (int i = 0; i < count; i++)
+    {
+        if (!hData.GetString(i, values[i], sizeof(values[])))
+        {
+            return 0;
+        }
+    }
+    return count;
 }
 
 /*

@@ -140,6 +140,10 @@ void OnGameFrame_Element_DistPred(int client, int target)
         return;
     }
 
+    if (showJB)
+    {
+        WatchJBTiming(target);
+    }
     if (edgeMode != EdgeMode_None || showJB)
     {
         DrawEdge(client, target, edgeMode, showJB);
@@ -263,16 +267,4 @@ static bool PredictDistance(int target, float &distance)
     float dy = landing[1] - gF_JumpStartOrigin[target][1];
     distance = SquareRoot(dx * dx + dy * dy) + (gI_DistPredJumpType[target] == JumpType_LadderJump ? 0.0 : 32.0);
     return true;
-}
-
-float GetPlayerGravity(int client)
-{
-    static ConVar sv_gravity;
-    if (sv_gravity == null)
-    {
-        sv_gravity = FindConVar("sv_gravity");
-    }
-    // An entity gravity of 0 means unset.
-    float scale = GetEntityGravity(client);
-    return sv_gravity.FloatValue * (scale == 0.0 ? 1.0 : scale);
 }

@@ -34,23 +34,25 @@ float gF_LandingTime[MAXPLAYERS + 1];
 
 static bool OldOnGround[MAXPLAYERS + 1];
 static MoveType OldMoveType[MAXPLAYERS + 1];
+static float OldOrigin[MAXPLAYERS + 1][3];
 
 HUDInfo gH_BotInfo[MAXPLAYERS + 1];
 bool gB_GotBotInfo[MAXPLAYERS + 1];
 
 bool gB_FirstTickGain[MAXPLAYERS + 1];
 bool gB_PendingFirstTickGain[MAXPLAYERS + 1];
-int gI_FirstTickGainArmTick[MAXPLAYERS + 1];
 
 #define MAX_TRACKED_TICKS 16
 #define EDGE_MAX_TICKS 32
 float gF_SpeedChange[MAXPLAYERS + 1][MAX_TRACKED_TICKS];
+static int SpeedChangeIndex[MAXPLAYERS + 1];
 
 // =====[ LISTENERS ]=====
 
 void OnPlayerRunCmd_TrackMovement(int client)
 {
-    gF_OldSpeed[client] = Movement_GetSpeed(client);
+    // A replay bot's own velocity isn't the replay's.
+    gF_OldSpeed[client] = gB_GotBotInfo[client] ? gF_CurrentSpeed[client] : Movement_GetSpeed(client);
 }
 
 void OnClientPutInServer_Movement(int client)
@@ -63,7 +65,6 @@ void OnClientPutInServer_Movement(int client)
     gF_LastJumpInput[client] = 0.0;
 
     gF_JumpStartOrigin[client] = view_as<float>({0.0, 0.0, 0.0});
-    gB_HasJumpFloor[client] = false;
     gF_TakeoffEdge[client] = -1.0;
     gF_LandingEdge[client] = -1.0;
     gF_LandingTime[client] = 0.0;
@@ -81,13 +82,15 @@ void OnClientPutInServer_Movement(int client)
     gF_LastHeadBounceTime[client] = 0.0;
 }
 
-void OnPlayerRunCmdPost_Movement(int client, int buttons, const int mouse[2], int tickcount)
+void OnPlayerRunCmdPost_Movement(int client, int buttons, const int mouse[2])
 {
     gI_MouseX[client] = mouse[0];
 
     if (IsFakeClient(client) && gB_GOKZReplays)
     {
-        gB_GotBotInfo[client] = !!GOKZ_RP_GetPlaybackInfo(client, gH_BotInfo[client]);
+        // Bots without a replay get an empty info.
+        GOKZ_RP_GetPlaybackInfo(client, gH_BotInfo[client]);
+        gB_GotBotInfo[client] = gH_BotInfo[client].ID == client;
     }
 
     if (gB_GotBotInfo[client])
@@ -99,14 +102,10 @@ void OnPlayerRunCmdPost_Movement(int client, int buttons, const int mouse[2], in
         {
             gB_DidJump[client] = true;
         }
-        if (gH_BotInfo[client].HitJB)
-        {
-            gB_DidJumpBug[client] = true;
-        }
     }
     else
     {
-        gF_CurrentSpeed[client] = GetSpeed(client);
+        gF_CurrentSpeed[client] = Movement_GetSpeed(client);
         gI_Buttons[client] = buttons;
     }
 
@@ -116,7 +115,7 @@ void OnPlayerRunCmdPost_Movement(int client, int buttons, const int mouse[2], in
         gB_PendingDuckJump[client] = false;
         gB_DidMiniJump[client] = !(gI_Buttons[client] & IN_DUCK);
     }
-    TrackMovement(client, tickcount);
+    TrackMovement(client);
 }
 
 bool JumpedRecently(int client)
@@ -129,7 +128,7 @@ bool JumpedRecently(int client)
 public void Movement_OnPlayerJump(int client, bool jumpbug)
 {
     gB_DidJump[client] = true;
-    gB_DidJumpBug[client] = Movement_GetJumpbugged(client);
+    gB_DidJumpBug[client] = jumpbug;
 }
 
 public void Movement_OnStopTouchGround(int client, bool jumped, bool ladderJump, bool jumpbug)
@@ -142,7 +141,6 @@ public void Movement_OnStopTouchGround(int client, bool jumped, bool ladderJump,
     ResetTakeoff(client);
     gB_DidJump[client] = true;
     gB_DidJumpBug[client] = true;
-    DoTakeoff(client, true);
 }
 
 public void Movement_OnPlayerEdgebug(int client, float origin[3], float velocity[3])
@@ -158,7 +156,6 @@ public void Movement_OnPlayerPixelsurf(int client, float origin[3], float veloci
     gB_DidPixelSurf[client] = true;
 }
 
-// Momentary like an edgebug, so it decays instead of clearing on the next tick.
 public void Movement_OnPlayerTexturebug(int client, float origin[3], float velocity[3])
 {
     gB_DidEdgeBug[client] = false;
@@ -173,7 +170,16 @@ public void Movement_OnPlayerHeadbounce(int client, float origin[3], float veloc
     gF_LastHeadBounceTime[client] = GetEngineTime();
 }
 
-static void TrackMovement(int client, int tickcount)
+public void GOKZ_OnTeleport(int client)
+{
+    // Replay bots are teleported every tick.
+    if (!gB_GotBotInfo[client])
+    {
+        ResetTakeoff(client);
+    }
+}
+
+static void TrackMovement(int client)
 {
     if (IsJumping(client))
     {
@@ -189,22 +195,22 @@ static void TrackMovement(int client, int tickcount)
         gB_FirstTickGain[client] = false;
         gB_PendingFirstTickGain[client] = false;
     }
-    else if (gB_PendingFirstTickGain[client] && !onGround
-        && GetGameTickCount() != gI_FirstTickGainArmTick[client])
+    else if (gB_PendingFirstTickGain[client] && !onGround)
     {
         gB_FirstTickGain[client] = gF_CurrentSpeed[client] > gF_OldSpeed[client];
         gB_PendingFirstTickGain[client] = false;
     }
 
-    // Grabbing a ladder is a landing, so jump state resets like it does on ground.
-    bool onLadder = moveType == MOVETYPE_LADDER;
+    // Old-format replay bots noclip through their jumps.
+    bool inAir = !onGround && (moveType == MOVETYPE_WALK || (moveType == MOVETYPE_NOCLIP && gB_GotBotInfo[client]));
 
     if (onGround && !OldOnGround[client] && gB_DidTakeoff[client] && !gB_GotBotInfo[client])
     {
         DoLanding(client);
     }
 
-    if (onGround || onLadder)
+    // Grabbing a ladder is a landing, so jump state resets like it does on ground.
+    if (!inAir)
     {
         ResetTakeoff(client);
     }
@@ -220,16 +226,19 @@ static void TrackMovement(int client, int tickcount)
         }
 
         // Jumped or fell off a ledge, probably.
-        if (OldOnGround[client] && moveType != MOVETYPE_LADDER)
+        // Not in MovementAPI's jumpbug forward, mode plugins may set the perf after us.
+        if (OldOnGround[client] || gB_DidJumpBug[client])
         {
             DoTakeoff(client, gB_DidJump[client]);
         }
     }
 
-    gF_SpeedChange[client][tickcount % MAX_TRACKED_TICKS] = gF_CurrentSpeed[client] - gF_OldSpeed[client];
+    SpeedChangeIndex[client] = (SpeedChangeIndex[client] + 1) % MAX_TRACKED_TICKS;
+    gF_SpeedChange[client][SpeedChangeIndex[client]] = gF_CurrentSpeed[client] - gF_OldSpeed[client];
 
     OldOnGround[client] = onGround;
     OldMoveType[client] = moveType;
+    Movement_GetOrigin(client, OldOrigin[client]);
 }
 
 static bool IsJumping(int client)
@@ -242,15 +251,12 @@ static bool IsOnGround(int client)
 	return (GetEntityFlags(client) & FL_ONGROUND == FL_ONGROUND);
 }
 
-static float GetSpeed(int client)
-{
-    return Movement_GetSpeed(client);
-}
-
 static void ResetTakeoff(int client)
 {
     gB_DidTakeoff[client] = false;
     gF_TakeoffSpeed[client] = 0.0;
+    gB_HasJumpFloor[client] = false;
+    gB_LadderTakeoff[client] = false;
 
     gB_DidJump[client] = false;
     gB_DidPerf[client] = false;
@@ -275,7 +281,7 @@ static void DoTakeoff(int client, bool didJump)
     }
 
     bool didPerf = gB_GotBotInfo[client] ? gH_BotInfo[client].HitPerf : GOKZ_GetHitPerf(client);
-    float takeoffSpeed = gB_GotBotInfo[client] ? gH_BotInfo[client].Speed : Movement_GetTakeoffSpeed(client);
+    float takeoffSpeed = gB_GotBotInfo[client] ? gH_BotInfo[client].TakeoffSpeed : Movement_GetTakeoffSpeed(client);
 
     Call_OnMovementTakeoff(client, didJump, didPerf, takeoffSpeed);
 
@@ -286,7 +292,7 @@ static void DoTakeoff(int client, bool didJump)
     // Replay bots are teleported every tick, so MovementAPI's takeoff origin isn't theirs.
     if (gB_GotBotInfo[client])
     {
-        Movement_GetOrigin(client, gF_JumpStartOrigin[client]);
+        gF_JumpStartOrigin[client] = OldOrigin[client];
     }
     else
     {
@@ -318,7 +324,6 @@ static void DoTakeoff(int client, bool didJump)
 
     gB_FirstTickGain[client] = false;
     gB_PendingFirstTickGain[client] = true;
-    gI_FirstTickGainArmTick[client] = GetGameTickCount();
 }
 
 static void DoLanding(int client)
@@ -329,30 +334,4 @@ static void DoLanding(int client)
     gF_LandingEdge[client] = TraceFloorZ(client, landing, floorZ)
         ? LandingEdge(client, landing, gF_JumpStartOrigin[client], floorZ)
         : -1.0;
-}
-
-// Up to 2u under a bhop's feet.
-bool TraceFloorZ(int client, const float takeoffOrigin[3], float &floorZ)
-{
-    float mins[3] = { -16.0, -16.0, 0.0 };
-    float maxs[3] = { 16.0, 16.0, 0.0 };
-    float end[3];
-    end = takeoffOrigin;
-    end[2] -= 4096.0;
-
-    TR_TraceHullFilter(takeoffOrigin, end, mins, maxs, MASK_PLAYERSOLID, TraceFilterIgnorePlayer, client);
-    if (!TR_DidHit())
-    {
-        return false;
-    }
-
-    float endpos[3];
-    TR_GetEndPosition(endpos);
-    floorZ = endpos[2];
-    return true;
-}
-
-static bool TraceFilterIgnorePlayer(int entity, int contentsMask, any data)
-{
-    return entity != view_as<int>(data) && (entity < 1 || entity > MaxClients);
 }

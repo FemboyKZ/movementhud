@@ -12,7 +12,7 @@
 #define MHUD_TAG_RAW "[MovementHUD]"
 #define MHUD_TAG_COLOR "[\x0CMovementHUD\x01]"
 
-#define MHUD_VERSION "3.0.13-FKZ"
+#define MHUD_VERSION "3.0.14-FKZ"
 #define MHUD_SOURCE_URL "https://github.com/FemboyKZ/MovementHUD"
 
 typeset MHudPreferenceInputHandler
@@ -82,13 +82,15 @@ forward void MHud_OnPreferenceCreated(char id[MHUD_MAX_ID]);
 forward void MHud_OnPreferenceDeleted(char id[MHUD_MAX_ID]);
 
 /**
- * Called when a preference is created.
+ * Called when a player's preference value is set, also when it stays the same.
  *
  * @param client            Client index of the player whose value was set.
  * @param id                Id of the preference that the value was set on.
  * @param value             The value that was set to the preference.
  */
 forward void MHud_OnPreferenceValueSet(int client, char id[MHUD_MAX_ID], char value[MHUD_MAX_VALUE]);
+
+forward void MHud_Movement_OnTakeoff(int client, bool didJump, bool &didPerf, float &takeoffSpeed);
 
 // =====[ NATIVES ]=====
 
@@ -101,7 +103,6 @@ native bool MHud_IsReady();
 
 /**
  * Disposes resources of the calling plugin.
- * NOTE: This will most likely be gone when SourceMod 1.11 lands.
  *
  * @return                  Amount of resources disposed.
  */
@@ -167,10 +168,11 @@ methodmap MHudPreference < Handle
 
 stock void MHud_PrintToChat(int client, const char[] format, any ...)
 {
+    SetGlobalTransTarget(client);
+
     char buffer[256];
     VFormat(buffer, sizeof(buffer), format, 3);
 
-    SetGlobalTransTarget(client);
     PrintToChat(client, "%s %s", MHUD_TAG_COLOR, buffer);
 }
 
