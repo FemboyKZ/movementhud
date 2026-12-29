@@ -9,6 +9,17 @@ bool ReadOldCode(const char[] code, char values[sizeof(CodeSettings)][MHUD_MAX_V
     JSON_Object obj = json_decode(json);
     if (obj == null)
     {
+        // The old exporters and the client console cut long codes.
+        int lastComma = FindCharInString(json, ',', true);
+        if (lastComma != -1)
+        {
+            strcopy(json[lastComma], sizeof(json) - lastComma, "]}");
+            obj = json_decode(json);
+        }
+    }
+
+    if (obj == null)
+    {
         return false;
     }
 
@@ -30,7 +41,7 @@ static bool ReadOldValues(JSON_Object obj, char values[sizeof(CodeSettings)][MHU
     int count = MHud_ClampInt(data.Length, 0, revision == 4 ? 28 : 29);
 
     // The forks agree on the order of everything but the JB indicator color.
-    // AXE has it at 13, where Sikari and zer0.k have a position. FKZ has it at 24, where zer0.k has a toggle.
+    // AXE and FKZ before 3.0.12 have it at 13, later FKZ at 24.
     int jbColorIndex = IsColor(data, 13) ? 13 : IsColor(data, 24) ? 24 : -1;
 
     int next = 0;

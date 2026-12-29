@@ -76,6 +76,7 @@ public Action Command_MHud_Import(int client, int args)
 
     char code[256];
     GetCmdArgString(code, sizeof(code));
+    TrimString(code);
     StripQuotes(code);
 
     bool loaded = LoadFromPreferencesCode(client, code);
