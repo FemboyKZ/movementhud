@@ -23,6 +23,7 @@ SM 1.12+
 - Jumpbug timing: how many ticks early or late you uncrouched for a jumpbug, and whether the fall had a tick that could jumpbug at all
 - Pixelsurf, edgebug, texturebug and head bounce indicators
 - Minijump indicator: CJ no longer lights for a minijump
+- Shorter preference codes that include every setting. Codes from the older versions and forks (Sikari, zer0.k, AXE, and FKZ) still load, up to where the console cut them
 - Lots of fixes
 
 ## **Differences** - LoB

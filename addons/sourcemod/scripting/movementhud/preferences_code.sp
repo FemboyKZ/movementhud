@@ -1,190 +1,287 @@
-// The longest values make 288 bytes of JSON. A console command holds 512 characters.
-#define PREFERENCES_JSON_SIZE 384
-#define PREFERENCES_CODE_SIZE 512
-#define MAX_PREFERENCES_IN_CODE 64
+/*
+    A code is base64url of bytes: the format version, then one entry per setting that differs from
+    its default below. An entry is 2 bytes, a 14-bit hash of the setting's id and a 2-bit tag:
+        0 or 1: the value itself
+        2: the value is in 1 more byte
+        3: 3 more bytes, a color's R, G and B or a position's X and Y (12 bits each, 0xFFF is -1)
+    Codes don't depend on the order of this list or on which settings a server has.
+*/
+#define CODE_VERSION 1
 
-static int CurrentRevision = 4;
-static ArrayList PreferencesInCode;
+// The defaults are part of the format: a changed one changes what existing codes load.
+// The first 29 are also the value order of old codes, so new settings go at the end.
+char CodeSettings[][][] =
+{
+    { "speed_mode", "0" },
+    { "speed_position", "-1 725" },
+    { "speed_color_normal", "255 255 255" },
+    { "speed_color_perf", "0 255 0" },
+    { "keys_mode", "0" },
+    { "keys_position", "-1 800" },
+    { "keys_color_normal", "255 255 255" },
+    { "keys_color_overlap", "255 0 0" },
+    { "keys_mouse_direction", "0" },
+    { "speed_takeoff", "1" },
+    { "speed_color_by_speed", "0" },
+    { "keys_color_by_speed", "0" },
+    { "indicators_color", "0 255 0" },
+    { "indicators_position", "550 725" },
+    { "indicators_jb_enabled", "0" },
+    { "indicators_cj_enabled", "0" },
+    { "indicators_pb_enabled", "0" },
+    { "speed_rounding", "0" },
+    { "speed_color_gain", "0 255 0" },
+    { "speed_color_loss", "255 0 0" },
+    { "indicators_ftg", "0" },
+    { "keys_color_gain", "0 255 0" },
+    { "keys_color_loss", "255 0 0" },
+    { "indicators_mode", "1" },
+    { "indicators_jb_color", "0 255 0" },
+    { "disable_in_freecam", "0" },
+    { "speed_color_jb", "0 255 0" },
+    { "indicators_pb_color", "0 255 0" },
+    { "distpred_tier_color", "0" },
+
+    { "keys_spacing_mode", "0" },
+    { "update_speed", "0" },
+    { "indicators_mj_enabled", "0" },
+    { "indicators_eb_enabled", "0" },
+    { "indicators_px_enabled", "0" },
+    { "indicators_tb_enabled", "0" },
+    { "indicators_hb_enabled", "0" },
+    { "indicators_crouch", "0" },
+    { "indicators_abbrs", "1" },
+    { "distpred_mode", "0" },
+    { "distpred_position", "-1 625" },
+    { "distpred_color", "255 80 0" },
+    { "distpred_edge", "0" },
+    { "distpred_edge_position", "-1 655" },
+    { "distpred_edge_color", "255 255 255" },
+    { "distpred_jb", "0" }
+};
+
+static const char Base64Url[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
 void OnPluginStart_PreferencesCode()
 {
-    PreferencesInCode = new ArrayList();
-
-    /*
-        This is the order that the preferences are going to be serialized.
-        The preference code format expects preference values to be sequential.
-        The order of preferences are VERY important to maintain backwards compat.
-    */
-    PreferencesInCode.Push(SpeedMode);
-    PreferencesInCode.Push(SpeedPosition);
-    PreferencesInCode.Push(SpeedNormalColor);
-    PreferencesInCode.Push(SpeedPerfColor);
-    PreferencesInCode.Push(KeysMode);
-    PreferencesInCode.Push(KeysPosition);
-    PreferencesInCode.Push(KeysNormalColor);
-    PreferencesInCode.Push(KeysOverlapColor);
-    PreferencesInCode.Push(KeysMouseDirection);
-
-    // Revision 3
-    PreferencesInCode.Push(SpeedTakeoff);
-    PreferencesInCode.Push(SpeedColorBySpeed);
-    PreferencesInCode.Push(KeysColorBySpeed);
-    PreferencesInCode.Push(IndicatorsColor);
-    PreferencesInCode.Push(IndicatorsPosition);
-    PreferencesInCode.Push(IndicatorsJBEnabled);
-    PreferencesInCode.Push(IndicatorsCJEnabled);
-    PreferencesInCode.Push(IndicatorsPBEnabled);
-
-    // zer0.k's Revision
-    // Be careful, this might break...
-    PreferencesInCode.Push(SpeedRounding);
-    PreferencesInCode.Push(SpeedGainColor);
-    PreferencesInCode.Push(SpeedLossColor);
-    PreferencesInCode.Push(IndicatorsFTGEnabled);
-
-    PreferencesInCode.Push(KeysGainColor);
-    PreferencesInCode.Push(KeysLossColor);
-
-    PreferencesInCode.Push(IndicatorsMode);
-
-    // dots revision
-    PreferencesInCode.Push(IndicatorsJBColor);
-    PreferencesInCode.Push(DisableInFreeCamera);
-    PreferencesInCode.Push(SpeedJBColor);
-    PreferencesInCode.Push(IndicatorsPBColor);
-
-    PreferencesInCode.Push(DistPredTierColor);
-
-    // Revision 4
-    PreferencesInCode.Push(KeysSpaceMode);
-    PreferencesInCode.Push(UpdateSpeed);
-    PreferencesInCode.Push(IndicatorsMJEnabled);
-    PreferencesInCode.Push(IndicatorsEBEnabled);
-    PreferencesInCode.Push(IndicatorsPXEnabled);
-    PreferencesInCode.Push(IndicatorsTBEnabled);
-    PreferencesInCode.Push(IndicatorsHBEnabled);
-    PreferencesInCode.Push(IndicatorsCrouchEnabled);
-    PreferencesInCode.Push(IndicatorsAbbreviations);
-    PreferencesInCode.Push(DistPredMode);
-    PreferencesInCode.Push(DistPredPosition);
-    PreferencesInCode.Push(DistPredColor);
-    PreferencesInCode.Push(DistPredEdge);
-    PreferencesInCode.Push(DistPredEdgePosition);
-    PreferencesInCode.Push(DistPredEdgeColor);
-    PreferencesInCode.Push(DistPredJB);
+    // Codes tell settings apart only by hash, so a new setting's must not match another's.
+    for (int i = 0; i < sizeof(CodeSettings); i++)
+    {
+        if (FindSettingByHash(HashSettingId(CodeSettings[i][0])) != i)
+        {
+            SetFailState("Preference code hash of %s is already taken", CodeSettings[i][0]);
+        }
+    }
 }
 
 void GeneratePreferencesCode(int client, char[] buffer, int maxlength)
 {
-    // As an array, the longest values don't fit a console command.
-    char data[PREFERENCES_JSON_SIZE];
-
-    for (int i = 0; i < PreferencesInCode.Length; i++)
+    char values[sizeof(CodeSettings)][MHUD_MAX_VALUE];
+    for (int i = 0; i < sizeof(CodeSettings); i++)
     {
-        MHudPreference preference = PreferencesInCode.Get(i);
-
-        char value[MHUD_MAX_VALUE];
-        preference.GetValue(client, value);
-
-        Format(data, sizeof(data), "%s%s%s", data, i ? "," : "", value);
+        Preference preference;
+        GetPreferenceById(CodeSettings[i][0], preference);
+        GetPreferenceValue(client, preference, values[i]);
     }
 
-    JSON_Object hObj = new JSON_Object();
-    hObj.SetInt("rev", CurrentRevision);
-    hObj.SetString("data", data);
-
-    char json[PREFERENCES_JSON_SIZE];
-    hObj.Encode(json, sizeof(json));
-
-    EncodeBase64(buffer, maxlength, json);
-    json_cleanup_and_delete(hObj);
+    WriteCode(values, buffer, maxlength);
 }
 
 bool LoadFromPreferencesCode(int client, const char[] code)
 {
-    char json[PREFERENCES_JSON_SIZE];
-    DecodeBase64(json, sizeof(json), code);
-
-    JSON_Object hObj = json_decode(json);
-    if (hObj == null)
+    // Old codes don't hold every setting. The ones left empty keep their value.
+    char values[sizeof(CodeSettings)][MHUD_MAX_VALUE];
+    bool read = code[0] == Base64Url[CODE_VERSION >> 2]
+        ? ReadCode(code, values)
+        : ReadOldCode(code, values);
+    if (!read)
     {
         return false;
     }
 
-    int revision = hObj.GetInt("rev");
-    if (revision <= 0 || revision > CurrentRevision)
+    for (int i = 0; i < sizeof(CodeSettings); i++)
     {
-        json_cleanup_and_delete(hObj);
-        return false;
-    }
-
-    char values[MAX_PREFERENCES_IN_CODE][MHUD_MAX_VALUE];
-    int count = ReadCodeValues(hObj, revision, values);
-    json_cleanup_and_delete(hObj);
-
-    for (int i = 0; i < count && i < PreferencesInCode.Length; i++)
-    {
-        MHudPreference preference = PreferencesInCode.Get(i);
-
-        if (revision <= 2)
+        if (values[i][0] != '\0')
         {
-            TransformOldPosition(preference, values[i]);
+            Preference preference;
+            GetPreferenceById(CodeSettings[i][0], preference);
+            SetPreferenceValue(client, preference, values[i]);
         }
-
-        preference.SetValue(client, values[i]);
     }
 
-    return count > 0;
+    return true;
 }
 
-static int ReadCodeValues(JSON_Object hObj, int revision, char values[MAX_PREFERENCES_IN_CODE][MHUD_MAX_VALUE])
+void WriteCode(const char values[sizeof(CodeSettings)][MHUD_MAX_VALUE], char[] code, int maxlength)
 {
-    if (revision >= 4)
+    int bytes[1 + sizeof(CodeSettings) * 5];
+    int length = 0;
+    bytes[length++] = CODE_VERSION;
+
+    for (int i = 0; i < sizeof(CodeSettings); i++)
     {
-        char data[PREFERENCES_JSON_SIZE];
-        return hObj.GetString("data", data, sizeof(data))
-            ? ExplodeString(data, ",", values, sizeof(values), sizeof(values[]))
-            : 0;
+        if (StrEqual(values[i], CodeSettings[i][1]))
+        {
+            continue;
+        }
+
+        char parts[3][8];
+        int partCount = ExplodeString(values[i], " ", parts, sizeof(parts), sizeof(parts[]));
+        int number = StringToInt(parts[0]);
+        int tag = partCount > 1 ? 3 : number > 1 ? 2 : number;
+
+        int entry = HashSettingId(CodeSettings[i][0]) << 2 | tag;
+        bytes[length++] = entry >> 8;
+        bytes[length++] = entry & 0xFF;
+
+        if (partCount == 3)
+        {
+            bytes[length++] = number;
+            bytes[length++] = StringToInt(parts[1]);
+            bytes[length++] = StringToInt(parts[2]);
+        }
+        else if (partCount == 2)
+        {
+            int x = number & 0xFFF;
+            int y = StringToInt(parts[1]) & 0xFFF;
+            bytes[length++] = x >> 4;
+            bytes[length++] = (x & 0xF) << 4 | y >> 8;
+            bytes[length++] = y & 0xFF;
+        }
+        else if (tag == 2)
+        {
+            bytes[length++] = number;
+        }
     }
 
-    JSON_Array hData = view_as<JSON_Array>(hObj.GetObject("data"));
-    if (hData == null)
+    EncodeBase64Url(bytes, length, code, maxlength);
+}
+
+bool ReadCode(const char[] code, char values[sizeof(CodeSettings)][MHUD_MAX_VALUE])
+{
+    int[] bytes = new int[strlen(code) + 1];
+    int length = DecodeBase64Url(code, bytes);
+    if (length == 0 || bytes[0] != CODE_VERSION)
     {
-        return 0;
+        return false;
     }
 
-    int count = MHud_ClampInt(hData.Length, 0, sizeof(values));
-    for (int i = 0; i < count; i++)
+    for (int i = 0; i < sizeof(CodeSettings); i++)
     {
-        if (!hData.GetString(i, values[i], sizeof(values[])))
+        strcopy(values[i], sizeof(values[]), CodeSettings[i][1]);
+    }
+
+    int pos = 1;
+    while (pos < length)
+    {
+        int tag = bytes[pos + 1] & 3;
+        int size = tag == 3 ? 3 : tag == 2 ? 1 : 0;
+        if (pos + 2 + size > length)
+        {
+            return false;
+        }
+
+        int setting = FindSettingByHash(bytes[pos] << 6 | bytes[pos + 1] >> 2);
+        pos += 2;
+
+        // A setting this version doesn't have is skipped.
+        if (setting != -1)
+        {
+            int partCount = CountParts(CodeSettings[setting][1]);
+            if ((partCount > 1) != (tag == 3))
+            {
+                return false;
+            }
+
+            if (partCount == 3)
+            {
+                Format(values[setting], sizeof(values[]), "%d %d %d", bytes[pos], bytes[pos + 1], bytes[pos + 2]);
+            }
+            else if (partCount == 2)
+            {
+                int x = bytes[pos] << 4 | bytes[pos + 1] >> 4;
+                int y = (bytes[pos + 1] & 0xF) << 8 | bytes[pos + 2];
+                Format(values[setting], sizeof(values[]), "%d %d", x == 0xFFF ? -1 : x, y == 0xFFF ? -1 : y);
+            }
+            else
+            {
+                IntToString(tag == 2 ? bytes[pos] : tag, values[setting], sizeof(values[]));
+            }
+        }
+
+        pos += size;
+    }
+
+    return true;
+}
+
+int CountParts(const char[] value)
+{
+    char parts[4][8];
+    return ExplodeString(value, " ", parts, sizeof(parts), sizeof(parts[]));
+}
+
+// The low 14 bits of 32-bit FNV-1a.
+static int HashSettingId(const char[] id)
+{
+    int hash = 0x811C9DC5;
+    for (int i = 0; id[i] != '\0'; i++)
+    {
+        hash = (hash ^ id[i]) * 0x01000193;
+    }
+
+    return hash & 0x3FFF;
+}
+
+static int FindSettingByHash(int hash)
+{
+    for (int i = 0; i < sizeof(CodeSettings); i++)
+    {
+        if (HashSettingId(CodeSettings[i][0]) == hash)
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+static void EncodeBase64Url(const int[] bytes, int length, char[] code, int maxlength)
+{
+    int pos = 0;
+    for (int bit = 0; bit < length * 8 && pos < maxlength - 1; bit += 6)
+    {
+        int i = bit / 8;
+        int pair = bytes[i] << 8 | (i + 1 < length ? bytes[i + 1] : 0);
+        code[pos++] = Base64Url[pair >> (10 - bit % 8) & 0x3F];
+    }
+
+    code[pos] = '\0';
+}
+
+// Returns the number of bytes, 0 if the code has other characters.
+static int DecodeBase64Url(const char[] code, int[] bytes)
+{
+    int length = 0;
+    int buffer = 0;
+    int bits = 0;
+
+    for (int i = 0; code[i] != '\0'; i++)
+    {
+        int value = FindCharInString(Base64Url, code[i]);
+        if (value == -1)
         {
             return 0;
         }
+
+        buffer = buffer << 6 | value;
+        bits += 6;
+        if (bits >= 8)
+        {
+            bits -= 8;
+            bytes[length++] = buffer >> bits & 0xFF;
+        }
     }
-    return count;
-}
 
-/*
-    Backwards compat helper for older preference codes.
-    Transforms a position preference from older format, examples:
-        "-1.0 -1.0" into "-1 -1"
-        "0.33 0.25" into "333 250"
-        "0.75 0.10" into "750 100"
-        "1.00 -1.0" into "1000 -1"
-*/
-static void TransformOldPosition(MHudPreference preference, char buffer[MHUD_MAX_VALUE])
-{
-    if (preference == KeysPosition || preference == SpeedPosition)
-    {
-        char entries[2][6];
-        ExplodeString(buffer, " ", entries, sizeof(entries), sizeof(entries[]));
-
-        float x = StringToFloat(entries[0]);
-        float y = StringToFloat(entries[1]);
-
-        int xAsInt = MHud_CloseEnough(x, -1.0) ? -1 : RoundFloat(x * 1000);
-        int yAsInt = MHud_CloseEnough(y, -1.0) ? -1 : RoundFloat(y * 1000);
-
-        Format(buffer, sizeof(buffer), "%d %d", xAsInt, yAsInt);
-    }
+    return length;
 }

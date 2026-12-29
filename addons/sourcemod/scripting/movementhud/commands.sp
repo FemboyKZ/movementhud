@@ -60,7 +60,7 @@ public Action Command_MHud_Export(int client, int args)
         return Plugin_Handled;
     }
 
-    char code[PREFERENCES_CODE_SIZE];
+    char code[256];
     GeneratePreferencesCode(client, code, sizeof(code));
 
     PrintToConsole(client, "%s\n", code);
@@ -74,8 +74,9 @@ public Action Command_MHud_Import(int client, int args)
         return Plugin_Handled;
     }
 
-    char code[PREFERENCES_CODE_SIZE];
+    char code[256];
     GetCmdArgString(code, sizeof(code));
+    TrimString(code);
     StripQuotes(code);
 
     bool loaded = LoadFromPreferencesCode(client, code);
