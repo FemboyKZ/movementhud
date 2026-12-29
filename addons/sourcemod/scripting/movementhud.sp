@@ -36,6 +36,7 @@ bool gB_GOKZReplays;
 
 #include "movementhud/preferences.sp"
 #include "movementhud/preferences_code.sp"
+#include "movementhud/preferences_code_old.sp"
 #include "movementhud/preferences_menu.sp"
 #include "movementhud/preferences_defaults.sp"
 #include "movementhud/preferences_chatinput.sp"
