@@ -58,7 +58,6 @@ char CodeSettings[][][] =
     { "distpred_edge", "0" },
     { "distpred_edge_position", "-1 655" },
     { "distpred_edge_color", "255 255 255" },
-    { "distpred_jb", "0" },
     { "speed_deadstrafe", "0" },
     { "speed_color_deadstrafe", "255 32 32" },
     { "indicators_ds_enabled", "0" },

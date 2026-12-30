@@ -8,7 +8,7 @@ MHudRGBPreference IndicatorsJBColor;
 MHudRGBPreference IndicatorsPBColor;
 MHudXYPreference IndicatorsPosition;
 
-MHudBoolPreference IndicatorsJBEnabled;
+MHudEnumPreference IndicatorsJBEnabled;
 MHudBoolPreference IndicatorsCJEnabled;
 MHudBoolPreference IndicatorsMJEnabled;
 MHudBoolPreference IndicatorsPBEnabled;
@@ -24,6 +24,13 @@ MHudBoolPreference IndicatorsAbbreviations;
 MHudBoolPreference IndicatorsFTGEnabled;
 MHudBoolPreference IndicatorsCrouchEnabled;
 MHudEnumPreference IndicatorsRelease;
+
+static const char JumpBugModes[JumpBugMode_COUNT][] =
+{
+    "Disabled",
+    "Enabled",
+    "With timing"
+};
 
 static const char ReleaseModes[ReleaseMode_COUNT][] =
 {
@@ -44,7 +51,7 @@ void OnPluginStart_Elements_Other_Indicators()
 {
     g_IndicatorsHudSync = CreateHudSynchronizer();
 
-    IndicatorsJBEnabled = new MHudBoolPreference("indicators_jb_enabled", "Indicators - Jump Bug", false);
+    IndicatorsJBEnabled = new MHudEnumPreference("indicators_jb_enabled", "Indicators - Jump Bug", JumpBugModes, sizeof(JumpBugModes) - 1, JumpBugMode_None);
     IndicatorsCJEnabled = new MHudBoolPreference("indicators_cj_enabled", "Indicators - Crouch Jump", false);
     IndicatorsMJEnabled = new MHudBoolPreference("indicators_mj_enabled", "Indicators - Mini Jump", false);
     IndicatorsPBEnabled = new MHudBoolPreference("indicators_pb_enabled", "Indicators - Perfect Bhop", false);
@@ -70,8 +77,15 @@ void OnGameFrame_Element_Indicators(int client, int target)
         return;
     }
 
+    int jumpBugMode = IndicatorsJBEnabled.GetInt(client);
+    if (jumpBugMode == JumpBugMode_Timing)
+    {
+        WatchJBTiming(target);
+    }
+
     // State first, preference reads are the slow part.
-    bool drawJB = gB_DidJumpBug[target] && IndicatorsJBEnabled.GetBool(client);
+    bool drawJB = gB_DidJumpBug[target] && jumpBugMode != JumpBugMode_None;
+    bool drawJBMiss = !drawJB && jumpBugMode == JumpBugMode_Timing && IsJBMissActive(target);
     // Unknown until the usercmd after the jump.
     bool drawCJ = gB_DidCrouchJump[target] && !gB_PendingDuckJump[target] && !gB_DidMiniJump[target] && IndicatorsCJEnabled.GetBool(client);
     bool drawMJ = gB_DidMiniJump[target] && IndicatorsMJEnabled.GetBool(client);
@@ -99,7 +113,7 @@ void OnGameFrame_Element_Indicators(int client, int target)
     bool drawRelease = IsReleaseActive(target) && !gB_GotBotInfo[target] && ShouldDrawRelease(client, gI_ReleaseTicks[target]);
 
     // Nothing enabled
-    if (!drawJB && !drawCJ && !drawMJ && !drawPB && !drawEB && !drawPX && !drawTB && !drawHB && !drawDS && !drawST && !drawFTG && !drawCrouch && !drawRelease)
+    if (!drawJB && !drawJBMiss && !drawCJ && !drawMJ && !drawPB && !drawEB && !drawPX && !drawTB && !drawHB && !drawDS && !drawST && !drawFTG && !drawCrouch && !drawRelease)
     {
         return;
     }
@@ -126,6 +140,9 @@ void OnGameFrame_Element_Indicators(int client, int target)
 
     bool useAbbr = IndicatorsAbbreviations.GetBool(client);
 
+    char jumpBugMiss[32];
+    FormatJBMiss(target, jumpBugMiss, sizeof(jumpBugMiss), useAbbr ? "JB" : "JUMPBUG");
+
     char stamina[16];
     FormatEx(stamina, sizeof(stamina), "%s %d%%", useAbbr ? "ST" : "STAMINA", jumpHeight);
 
@@ -133,8 +150,9 @@ void OnGameFrame_Element_Indicators(int client, int target)
     int releaseTicks = gI_ReleaseTicks[target];
     FormatEx(release, sizeof(release), "%s %s%d", useAbbr ? "W" : "W RELEASE", releaseTicks > 0 ? "+" : "", releaseTicks);
 
-    char buffer[160];
+    char buffer[192];
     AppendIndicator(buffer, sizeof(buffer), drawJB, useAbbr ? "JB" : "JUMPBUG");
+    AppendIndicator(buffer, sizeof(buffer), drawJBMiss, jumpBugMiss);
     AppendIndicator(buffer, sizeof(buffer), drawCJ, useAbbr ? "CJ" : "CROUCH JUMP");
     AppendIndicator(buffer, sizeof(buffer), drawMJ, useAbbr ? "MJ" : "MINI JUMP");
     AppendIndicator(buffer, sizeof(buffer), drawPB, useAbbr ? "PERF" : "PERFECT BHOP");

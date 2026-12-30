@@ -20,7 +20,7 @@ SM 1.12+
 
 - Distance prediction for jumpstats based on [7yPh00N's plugin](https://github.com/7yPh00N/Distance_Prediction_Plugin)
 - Edge at takeoff, as jumpstats measures it, how many ticks early the jump was, and how far past the edge you landed
-- Jumpbug timing: how many ticks early or late you uncrouched for a jumpbug, and whether the fall had a tick that could jumpbug at all
+- Jumpbug timing, as an option of the jumpbug indicator: how many ticks early or late you uncrouched for a jumpbug you missed, and whether the fall had a tick that could jumpbug at all
 - Pixelsurf, edgebug, texturebug and head bounce indicators
 - Minijump indicator: CJ no longer lights for a minijump
 - Dead strafe indicator and speed color: shows in vanilla mode while the engine cuts air acceleration near the top of a jump

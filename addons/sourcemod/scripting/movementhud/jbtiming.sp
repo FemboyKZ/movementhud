@@ -3,10 +3,11 @@
 #define JB_BAND_LOW 9.0
 #define JB_BAND_HIGH 11.0
 #define JB_MAX_TIME 0.125
+#define JB_HOLD_TIME 1.0
 
-int gI_JBOffset[MAXPLAYERS + 1];
-bool gB_JBNoWindow[MAXPLAYERS + 1];
-float gF_JBTime[MAXPLAYERS + 1];
+static int JBOffset[MAXPLAYERS + 1];
+static bool JBNoWindow[MAXPLAYERS + 1];
+static float JBMissTime[MAXPLAYERS + 1];
 
 static int JBCmd[MAXPLAYERS + 1];
 static int JBWatchedTick[MAXPLAYERS + 1];
@@ -23,7 +24,7 @@ static int JBJumpCmd[MAXPLAYERS + 1];
 
 void OnClientPutInServer_JBTiming(int client)
 {
-    gF_JBTime[client] = 0.0;
+    JBMissTime[client] = 0.0;
     JBCmd[client] = 0;
     JBWatchedTick[client] = 0;
     JBOldButtons[client] = 0;
@@ -35,6 +36,16 @@ void OnClientPutInServer_JBTiming(int client)
 void WatchJBTiming(int client)
 {
     JBWatchedTick[client] = GetGameTickCount();
+}
+
+bool IsJBMissActive(int client)
+{
+    return JBMissTime[client] > 0.0 && GetEngineTime() - JBMissTime[client] <= JB_HOLD_TIME;
+}
+
+void FormatJBMiss(int client, char[] buffer, int maxlength, const char[] name)
+{
+    FormatEx(buffer, maxlength, "%s %s%d%s", name, JBOffset[client] > 0 ? "+" : "", JBOffset[client], JBNoWindow[client] ? " (no window)" : "");
 }
 
 static void ResetJBAttempt(int client)
@@ -98,6 +109,16 @@ void OnPlayerRunCmdPost_JBTiming(int client, int buttons)
     JBOldButtons[client] = buttons;
     if (!JBHasState[client])
     {
+        return;
+    }
+
+    float velocity[3];
+    Movement_GetVelocity(client, velocity);
+    // The fall after an earlier jumpbug still has the flag set.
+    if (gB_DidJumpBug[client] && velocity[2] > 0.0)
+    {
+        ResetJBAttempt(client);
+        JBMissTime[client] = 0.0;
         return;
     }
 
@@ -174,7 +195,7 @@ static void ResolveJBAttempt(int client)
     {
         return;
     }
-    gI_JBOffset[client] = uncrouch - window;
-    gB_JBNoWindow[client] = noWindow;
-    gF_JBTime[client] = GetEngineTime();
+    JBOffset[client] = uncrouch - window;
+    JBNoWindow[client] = noWindow;
+    JBMissTime[client] = GetEngineTime();
 }

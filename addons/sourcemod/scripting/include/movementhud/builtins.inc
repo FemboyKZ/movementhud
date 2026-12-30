@@ -70,6 +70,14 @@ enum
 
 enum
 {
+    JumpBugMode_None = 0,
+    JumpBugMode_Enabled,
+    JumpBugMode_Timing,
+    JumpBugMode_COUNT
+};
+
+enum
+{
     ReleaseMode_None = 0,
     ReleaseMode_EarlyLate,
     ReleaseMode_Always,
