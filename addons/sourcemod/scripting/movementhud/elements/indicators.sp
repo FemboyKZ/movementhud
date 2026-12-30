@@ -24,6 +24,7 @@ MHudBoolPreference IndicatorsAbbreviations;
 MHudBoolPreference IndicatorsFTGEnabled;
 MHudBoolPreference IndicatorsCrouchEnabled;
 MHudEnumPreference IndicatorsRelease;
+MHudBoolPreference IndicatorsLag;
 
 static const char JumpBugModes[JumpBugMode_COUNT][] =
 {
@@ -64,6 +65,7 @@ void OnPluginStart_Elements_Other_Indicators()
     IndicatorsFTGEnabled = new MHudBoolPreference("indicators_ftg", "Indicators - First Tick Gain", false);
     IndicatorsCrouchEnabled = new MHudBoolPreference("indicators_crouch", "Indicators - Crouch Status", false);
     IndicatorsRelease = new MHudEnumPreference("indicators_release", "Indicators - W Release", ReleaseModes, sizeof(ReleaseModes) - 1, ReleaseMode_None);
+    IndicatorsLag = new MHudBoolPreference("indicators_lag", "Indicators - Ladder Glide Grab Timing", false);
     IndicatorsAbbreviations = new MHudBoolPreference("indicators_abbrs", "Indicators - Abbreviations", true);
     IndicatorsColor = new MHudRGBPreference("indicators_color", "Indicators - Color", 0, 255, 0);
     IndicatorsJBColor = new MHudRGBPreference("indicators_jb_color", "Indicators - Jump Bug Color", 0, 255, 0);
@@ -111,9 +113,10 @@ void OnGameFrame_Element_Indicators(int client, int target)
     bool isInAir = !(GetEntityFlags(target) & FL_ONGROUND == FL_ONGROUND);
     bool drawCrouch = isCrouched && isInAir && IndicatorsCrouchEnabled.GetBool(client);
     bool drawRelease = IsReleaseActive(target) && !gB_GotBotInfo[target] && ShouldDrawRelease(client, gI_ReleaseTicks[target]);
+    bool drawLag = IsLagActive(target) && !gB_GotBotInfo[target] && IndicatorsLag.GetBool(client);
 
     // Nothing enabled
-    if (!drawJB && !drawJBMiss && !drawCJ && !drawMJ && !drawPB && !drawEB && !drawPX && !drawTB && !drawHB && !drawDS && !drawST && !drawFTG && !drawCrouch && !drawRelease)
+    if (!drawJB && !drawJBMiss && !drawCJ && !drawMJ && !drawPB && !drawEB && !drawPX && !drawTB && !drawHB && !drawDS && !drawST && !drawFTG && !drawCrouch && !drawRelease && !drawLag)
     {
         return;
     }
@@ -150,6 +153,10 @@ void OnGameFrame_Element_Indicators(int client, int target)
     int releaseTicks = gI_ReleaseTicks[target];
     FormatEx(release, sizeof(release), "%s %s%d", useAbbr ? "W" : "W RELEASE", releaseTicks > 0 ? "+" : "", releaseTicks);
 
+    char lag[24];
+    int lagTicks = gI_LagTicks[target];
+    FormatEx(lag, sizeof(lag), "%s %s%d", useAbbr ? "LAG" : "LADDER GLIDE", lagTicks > 0 ? "+" : "", lagTicks);
+
     char buffer[192];
     AppendIndicator(buffer, sizeof(buffer), drawJB, useAbbr ? "JB" : "JUMPBUG");
     AppendIndicator(buffer, sizeof(buffer), drawJBMiss, jumpBugMiss);
@@ -165,6 +172,7 @@ void OnGameFrame_Element_Indicators(int client, int target)
     AppendIndicator(buffer, sizeof(buffer), drawFTG, useAbbr ? "G" : "FIRST TICK GAIN");
     AppendIndicator(buffer, sizeof(buffer), drawCrouch, useAbbr ? "C" : "CROUCHED");
     AppendIndicator(buffer, sizeof(buffer), drawRelease, release);
+    AppendIndicator(buffer, sizeof(buffer), drawLag, lag);
     ShowSyncHudText(client, g_IndicatorsHudSync, "%s", buffer);
 }
 

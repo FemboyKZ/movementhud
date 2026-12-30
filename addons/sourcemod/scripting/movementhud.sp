@@ -33,6 +33,7 @@ bool gB_GOKZReplays;
 #include "movementhud/edge.sp"
 #include "movementhud/jbtiming.sp"
 #include "movementhud/release.sp"
+#include "movementhud/ladderglide.sp"
 #include "movementhud/elements/distpred.sp"
 #include "movementhud/elements/energy.sp"
 
@@ -146,6 +147,7 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 	OnPlayerRunCmdPost_Movement(client, buttons, mouse);
 	OnPlayerRunCmdPost_JBTiming(client, buttons);
 	OnPlayerRunCmdPost_Release(client, buttons);
+	OnPlayerRunCmdPost_LadderGlide(client, buttons);
 	OnPlayerRunCmdPost_Energy(client);
 }
 

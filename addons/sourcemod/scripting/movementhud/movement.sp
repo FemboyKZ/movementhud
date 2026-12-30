@@ -30,6 +30,8 @@ bool gB_HasJumpStamina[MAXPLAYERS + 1];
 bool gB_ShowRelease[MAXPLAYERS + 1];
 int gI_ReleaseTicks[MAXPLAYERS + 1];
 
+int gI_LagTicks[MAXPLAYERS + 1];
+
 // Touched a surface too steep to stand on since leaving the ground.
 bool gB_Sliding[MAXPLAYERS + 1];
 
@@ -164,6 +166,7 @@ public void Movement_OnPlayerJump(int client, bool jumpbug)
     gB_DidJump[client] = true;
     // MovementAPI 2.5.0 passes jumpbug as true on every jump.
     gB_DidJumpBug[client] = Movement_GetJumpbugged(client);
+    OnPlayerJump_LadderGlide(client);
 }
 
 public void Movement_OnStopTouchGround(int client, bool jumped, bool ladderJump, bool jumpbug)
