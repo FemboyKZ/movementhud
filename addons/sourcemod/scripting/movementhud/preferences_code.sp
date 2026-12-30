@@ -8,7 +8,8 @@
 */
 #define CODE_VERSION 1
 
-// The defaults are part of the format: a changed one changes what existing codes load.
+// The defaults are part of the format: changing one changes what existing codes load, so they stay
+// even when a setting's own default changes.
 // The first 29 are also the value order of old codes, so new settings go at the end.
 char CodeSettings[][][] =
 {

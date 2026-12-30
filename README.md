@@ -26,6 +26,7 @@ SM 1.12+
 - Dead strafe indicator and speed color: shows in vanilla mode while the engine cuts air acceleration near the top of a jump
 - Stamina indicator: how high you jump compared to full stamina, in vanilla mode
 - W release: how many ticks early or late you released W for a long jump, ladder jump, or weird jump
+- Kept pre, in place of takeoff speed: the speed your prekeep gives you in KZT, or that you'd keep through a perf in SKZ
 - Shorter preference codes that include every setting. Codes from the older versions and forks (Sikari, zer0.k, AXE, and FKZ) still load. If one was cut off, the settings before the cut load
 - Lots of fixes
 

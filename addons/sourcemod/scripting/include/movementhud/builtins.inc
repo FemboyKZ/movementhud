@@ -36,6 +36,7 @@ enum
     Takeoff_None = 0,
     Takeoff_Jump,
     Takeoff_All,
+    Takeoff_KeptPre,
     Takeoff_COUNT
 };
 
