@@ -159,7 +159,8 @@ public Action Movement_OnJumpPre(int client, float origin[3], float velocity[3])
 public void Movement_OnPlayerJump(int client, bool jumpbug)
 {
     gB_DidJump[client] = true;
-    gB_DidJumpBug[client] = jumpbug;
+    // MovementAPI 2.5.0 passes jumpbug as true on every jump.
+    gB_DidJumpBug[client] = Movement_GetJumpbugged(client);
 }
 
 public void Movement_OnStopTouchGround(int client, bool jumped, bool ladderJump, bool jumpbug)
