@@ -64,6 +64,12 @@ public Action Command_MHud_Export(int client, int args)
     GeneratePreferencesCode(client, code, sizeof(code));
 
     PrintToConsole(client, "%s\n", code);
+
+    // The game console cuts a line at 255 characters, and "sm_mhud_import " takes 15.
+    if (strlen(code) > 240)
+    {
+        MHud_PrintToChat(client, "Your code is too long to paste into the console. Setting some colors or positions back to their defaults shortens it.");
+    }
     return Plugin_Handled;
 }
 
