@@ -10,6 +10,8 @@ MHudEnumPreference SpeedRounding;
 MHudRGBPreference SpeedGainColor;
 MHudRGBPreference SpeedLossColor;
 MHudRGBPreference SpeedJBColor;
+MHudBoolPreference SpeedDeadStrafe;
+MHudRGBPreference SpeedDeadStrafeColor;
 
 static const char Modes[SpeedMode_COUNT][] =
 {
@@ -50,6 +52,8 @@ void OnPluginStart_Elements_Other_Speed()
     SpeedGainColor = new MHudRGBPreference("speed_color_gain", "Speed - Gain Color", 0, 255, 0);
     SpeedLossColor = new MHudRGBPreference("speed_color_loss", "Speed - Loss Color", 255, 0, 0);
     SpeedJBColor = new MHudRGBPreference("speed_color_jb", "Speed - Jump Bug Color", 0, 255, 0);
+    SpeedDeadStrafe = new MHudBoolPreference("speed_deadstrafe", "Speed - Show Dead Strafe", false);
+    SpeedDeadStrafeColor = new MHudRGBPreference("speed_color_deadstrafe", "Speed - Dead Strafe Color", 255, 32, 32);
 }
 
 void OnGameFrame_Element_Speed(int client, int target)
@@ -90,6 +94,11 @@ void OnGameFrame_Element_Speed(int client, int target)
     if (gB_DidJumpBug[target])
     {
         SpeedJBColor.GetRGB(client, rgb);
+    }
+
+    if (IsDeadStrafing(target) && SpeedDeadStrafe.GetBool(client))
+    {
+        SpeedDeadStrafeColor.GetRGB(client, rgb);
     }
 
     Call_OnDrawSpeed(client, xy, rgb);

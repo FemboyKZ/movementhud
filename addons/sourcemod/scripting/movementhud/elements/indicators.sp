@@ -16,6 +16,7 @@ MHudBoolPreference IndicatorsEBEnabled;
 MHudBoolPreference IndicatorsPXEnabled;
 MHudBoolPreference IndicatorsTBEnabled;
 MHudBoolPreference IndicatorsHBEnabled;
+MHudBoolPreference IndicatorsDSEnabled;
 
 MHudBoolPreference IndicatorsAbbreviations;
 
@@ -40,6 +41,7 @@ void OnPluginStart_Elements_Other_Indicators()
     IndicatorsPXEnabled = new MHudBoolPreference("indicators_px_enabled", "Indicators - Pixel Surf", false);
     IndicatorsTBEnabled = new MHudBoolPreference("indicators_tb_enabled", "Indicators - Texture Bug", false);
     IndicatorsHBEnabled = new MHudBoolPreference("indicators_hb_enabled", "Indicators - Head Bounce", false);
+    IndicatorsDSEnabled = new MHudBoolPreference("indicators_ds_enabled", "Indicators - Dead Strafe", false);
     IndicatorsFTGEnabled = new MHudBoolPreference("indicators_ftg", "Indicators - First Tick Gain", false);
     IndicatorsCrouchEnabled = new MHudBoolPreference("indicators_crouch", "Indicators - Crouch Status", false);
     IndicatorsAbbreviations = new MHudBoolPreference("indicators_abbrs", "Indicators - Abbreviations", true);
@@ -68,13 +70,14 @@ void OnGameFrame_Element_Indicators(int client, int target)
     bool drawTB = tbActive && IndicatorsTBEnabled.GetBool(client);
     bool hbActive = gB_DidHeadBounce[target] || (GetEngineTime() - gF_LastHeadBounceTime[target] <= INDICATORS_DECAY);
     bool drawHB = hbActive && IndicatorsHBEnabled.GetBool(client);
+    bool drawDS = IsDeadStrafing(target) && IndicatorsDSEnabled.GetBool(client);
     bool drawFTG = gB_FirstTickGain[target] && IndicatorsFTGEnabled.GetBool(client);
     bool isCrouched = (GetEntityFlags(target) & FL_DUCKING == FL_DUCKING);
     bool isInAir = !(GetEntityFlags(target) & FL_ONGROUND == FL_ONGROUND);
     bool drawCrouch = isCrouched && isInAir && IndicatorsCrouchEnabled.GetBool(client);
 
     // Nothing enabled
-    if (!drawJB && !drawCJ && !drawMJ && !drawPB && !drawEB && !drawPX && !drawTB && !drawHB && !drawFTG && !drawCrouch)
+    if (!drawJB && !drawCJ && !drawMJ && !drawPB && !drawEB && !drawPX && !drawTB && !drawHB && !drawDS && !drawFTG && !drawCrouch)
     {
         return;
     }
@@ -110,6 +113,7 @@ void OnGameFrame_Element_Indicators(int client, int target)
     AppendIndicator(buffer, sizeof(buffer), drawPX, useAbbr ? "PX" : "PIXEL SURF");
     AppendIndicator(buffer, sizeof(buffer), drawTB, useAbbr ? "TB" : "TEXTURE BUG");
     AppendIndicator(buffer, sizeof(buffer), drawHB, useAbbr ? "HB" : "HEAD BOUNCE");
+    AppendIndicator(buffer, sizeof(buffer), drawDS, useAbbr ? "DS" : "DEAD STRAFE");
     AppendIndicator(buffer, sizeof(buffer), drawFTG, useAbbr ? "G" : "FIRST TICK GAIN");
     AppendIndicator(buffer, sizeof(buffer), drawCrouch, useAbbr ? "C" : "CROUCHED");
     ShowSyncHudText(client, g_IndicatorsHudSync, "%s", buffer);

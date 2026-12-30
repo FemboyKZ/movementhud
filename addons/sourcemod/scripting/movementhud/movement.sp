@@ -47,7 +47,16 @@ bool gB_PendingFirstTickGain[MAXPLAYERS + 1];
 float gF_SpeedChange[MAXPLAYERS + 1][MAX_TRACKED_TICKS];
 static int SpeedChangeIndex[MAXPLAYERS + 1];
 
+static int SurfaceFrictionOffset;
+
 // =====[ LISTENERS ]=====
+
+void OnPluginStart_Movement()
+{
+    GameData gameData = new GameData("movementhud.games");
+    SurfaceFrictionOffset = FindSendPropInfo("CBasePlayer", "m_ubEFNoInterpParity") - gameData.GetOffset("CBasePlayer::m_surfaceFriction");
+    delete gameData;
+}
 
 void OnPlayerRunCmd_TrackMovement(int client)
 {
@@ -121,6 +130,15 @@ void OnPlayerRunCmdPost_Movement(int client, int buttons, const int mouse[2])
 bool JumpedRecently(int client)
 {
     return (GetEngineTime() - gF_LastJumpInput[client]) <= 0.10;
+}
+
+// The engine cuts air acceleration to a quarter while rising slowly, which only vanilla's low sv_airaccelerate makes matter.
+bool IsDeadStrafing(int client)
+{
+    return GetEntityMoveType(client) == MOVETYPE_WALK
+        && !IsOnGround(client)
+        && GetEntDataFloat(client, SurfaceFrictionOffset) == 0.25
+        && GOKZ_GetCoreOption(client, Option_Mode) == Mode_Vanilla;
 }
 
 // =====[ PRIVATE ]=====

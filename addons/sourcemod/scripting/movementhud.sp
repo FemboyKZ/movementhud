@@ -71,6 +71,7 @@ public void OnPluginStart()
 	OnPluginStart_Preferences();
 	OnPluginStart_PreferencesDefaults();
 
+	OnPluginStart_Movement();
 	OnPluginStart_Elements();
 
 	OnPluginStart_PreferencesCode();

@@ -23,6 +23,7 @@ SM 1.12+
 - Jumpbug timing: how many ticks early or late you uncrouched for a jumpbug, and whether the fall had a tick that could jumpbug at all
 - Pixelsurf, edgebug, texturebug and head bounce indicators
 - Minijump indicator: CJ no longer lights for a minijump
+- Dead strafe indicator and speed color: shows in vanilla mode while the engine cuts air acceleration near the top of a jump
 - Shorter preference codes that include every setting. Codes from the older versions and forks (Sikari, zer0.k, AXE, and FKZ) still load. If one was cut off, the settings before the cut load
 - Lots of fixes
 

@@ -1,0 +1,15 @@
+"Games"
+{
+	"csgo"
+	{
+		"Offsets"
+		{
+			// Subtracted from the m_ubEFNoInterpParity netprop's offset
+			"CBasePlayer::m_surfaceFriction"
+			{
+				"windows"	"8"
+				"linux"		"8"
+			}
+		}
+	}
+}
