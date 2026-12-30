@@ -1,7 +1,7 @@
-static Handle DistPredHudSync;
+Handle DistPredHudSync;
 static Handle EdgeHudSync;
 
-MHudBoolPreference DistPredMode;
+MHudEnumPreference DistPredMode;
 MHudXYPreference DistPredPosition;
 MHudRGBPreference DistPredColor;
 MHudBoolPreference DistPredTierColor;
@@ -20,6 +20,15 @@ static int DistPredTierRGB[DISTANCETIER_COUNT][3] =
     { 139, 0, 0 },     // Godlike - darkred
     { 255, 215, 0 },   // Ownage - gold
     { 218, 112, 214 }  // Wrecker - orchid
+};
+
+static const char DistPredModes[DistPredMode_COUNT][] =
+{
+    "Disabled",
+    "Distance",
+    "Distance, energy on slides",
+    "Energy on slides",
+    "Energy"
 };
 
 static const char EdgeModes[EdgeMode_COUNT][] =
@@ -42,7 +51,7 @@ static int gI_DistPredJumpType[MAXPLAYERS + 1] = { JumpType_LongJump, ... };
 
 void OnPluginStart_Elements_Mode_DistPred()
 {
-    DistPredMode = new MHudBoolPreference("distpred_mode", "Distance Prediction - Mode", false);
+    DistPredMode = new MHudEnumPreference("distpred_mode", "Distance Prediction - Mode", DistPredModes, sizeof(DistPredModes) - 1, DistPredMode_None);
     DistPredPosition = new MHudXYPreference("distpred_position", "Distance Prediction - Position", -1, 625);
 }
 
@@ -50,7 +59,7 @@ void OnPluginStart_Elements_Other_DistPred()
 {
     DistPredHudSync = CreateHudSynchronizer();
 
-    DistPredColor = new MHudRGBPreference("distpred_color", "Distance Prediction - Color", 255, 80, 0);
+    DistPredColor = new MHudRGBPreference("distpred_color", "Distance Prediction - Distance Color", 255, 80, 0);
     DistPredTierColor = new MHudBoolPreference("distpred_tier_color", "Distance Prediction - Use Tier Colors", false);
     EdgeHudSync = CreateHudSynchronizer();
     DistPredEdge = new MHudEnumPreference("distpred_edge", "Distance Prediction - Edge", EdgeModes, sizeof(EdgeModes) - 1, EdgeMode_None);
@@ -133,7 +142,8 @@ static int GetDistPredTier(float distance, int jumpType, int mode)
 
 void OnGameFrame_Element_DistPred(int client, int target)
 {
-    bool showDistance = DistPredMode.GetBool(client);
+    int mode = DistPredMode.GetInt(client);
+    bool showDistance = mode == DistPredMode_Distance || (mode == DistPredMode_DistanceSlideEnergy && !IsSlideEnergyActive(target));
     int edgeMode = DistPredEdge.GetInt(client);
     bool showJB = DistPredJB.GetBool(client);
     if (!showDistance && edgeMode == EdgeMode_None && !showJB)
@@ -165,8 +175,7 @@ void OnGameFrame_Element_DistPred(int client, int target)
     int rgb[3];
     if (DistPredTierColor.GetBool(client) && gB_DistPredTiersLoaded)
     {
-        int mode = GOKZ_GetCoreOption(target, Option_Mode);
-        int tier = GetDistPredTier(totalDistance, gI_DistPredJumpType[target], mode);
+        int tier = GetDistPredTier(totalDistance, gI_DistPredJumpType[target], GOKZ_GetCoreOption(target, Option_Mode));
         rgb[0] = DistPredTierRGB[tier][0];
         rgb[1] = DistPredTierRGB[tier][1];
         rgb[2] = DistPredTierRGB[tier][2];

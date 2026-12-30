@@ -42,6 +42,16 @@ enum
 
 enum
 {
+    DistPredMode_None = 0,
+    DistPredMode_Distance,
+    DistPredMode_DistanceSlideEnergy,
+    DistPredMode_SlideEnergy,
+    DistPredMode_Energy,
+    DistPredMode_COUNT
+};
+
+enum
+{
     EdgeMode_None = 0,
     EdgeMode_Takeoff,
     EdgeMode_Landing,

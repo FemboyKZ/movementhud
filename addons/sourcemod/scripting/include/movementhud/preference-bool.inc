@@ -10,7 +10,7 @@ static char TruthyValues[][] =
     "enabled"
 };
 
-static bool StringToBool(const char[] str)
+stock bool MHud_StringToBool(const char[] str)
 {
     for (int i = 0; i < sizeof(TruthyValues); i++)
     {
@@ -69,7 +69,7 @@ methodmap MHudBoolPreference < MHudPreference
 
 public bool MHud_Bool_InputHandler(int client, char[] input, char buffer[MHUD_MAX_VALUE])
 {
-    bool value = StringToBool(input);
+    bool value = MHud_StringToBool(input);
 
     IntToString(value, buffer, sizeof(buffer));
     return true;

@@ -30,6 +30,9 @@ bool gB_HasJumpStamina[MAXPLAYERS + 1];
 bool gB_ShowRelease[MAXPLAYERS + 1];
 int gI_ReleaseTicks[MAXPLAYERS + 1];
 
+// Touched a surface too steep to stand on since leaving the ground.
+bool gB_Sliding[MAXPLAYERS + 1];
+
 float gF_JumpStartOrigin[MAXPLAYERS + 1][3];
 float gF_JumpFloorZ[MAXPLAYERS + 1];
 bool gB_HasJumpFloor[MAXPLAYERS + 1];
@@ -174,6 +177,26 @@ public void Movement_OnStopTouchGround(int client, bool jumped, bool ladderJump,
     gB_HasJumpStamina[client] = jumped;
 }
 
+public Action Movement_OnTryPlayerMovePost(int client, float origin[3], float velocity[3])
+{
+    if (gB_Sliding[client] || IsOnGround(client))
+    {
+        return Plugin_Continue;
+    }
+
+    for (int i = 0; i < Movement_GetCollisionCount(client); i++)
+    {
+        float normal[3];
+        Movement_GetCollisionNormal(client, i, normal);
+        // Not walls or ceilings.
+        if (normal[2] > 0.01 && normal[2] < 0.7)
+        {
+            gB_Sliding[client] = true;
+        }
+    }
+    return Plugin_Continue;
+}
+
 public void Movement_OnPlayerEdgebug(int client, float origin[3], float velocity[3])
 {
     gB_DidEdgeBug[client] = true;
@@ -207,6 +230,7 @@ public void GOKZ_OnTeleport(int client)
     if (!gB_GotBotInfo[client])
     {
         ResetTakeoff(client);
+        Movement_GetOrigin(client, gF_JumpStartOrigin[client]);
     }
 }
 
@@ -290,6 +314,7 @@ static void ResetTakeoff(int client)
     gB_LadderTakeoff[client] = false;
     gB_HasJumpStamina[client] = false;
     gB_ShowRelease[client] = false;
+    gB_Sliding[client] = false;
 
     gB_DidJump[client] = false;
     gB_DidPerf[client] = false;

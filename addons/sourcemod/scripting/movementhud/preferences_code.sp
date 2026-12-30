@@ -63,7 +63,9 @@ char CodeSettings[][][] =
     { "speed_color_deadstrafe", "255 32 32" },
     { "indicators_ds_enabled", "0" },
     { "indicators_st_enabled", "0" },
-    { "indicators_release", "0" }
+    { "indicators_release", "0" },
+    { "distpred_energy_color", "255 255 255" },
+    { "distpred_energy_loss", "255 0 0" }
 };
 
 static const char Base64Url[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";

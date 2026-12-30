@@ -60,7 +60,7 @@ public Action Command_MHud_Export(int client, int args)
         return Plugin_Handled;
     }
 
-    char code[256];
+    char code[512];
     GeneratePreferencesCode(client, code, sizeof(code));
 
     PrintToConsole(client, "%s\n", code);
