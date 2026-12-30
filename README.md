@@ -25,6 +25,7 @@ SM 1.12+
 - Minijump indicator: CJ no longer lights for a minijump
 - Dead strafe indicator and speed color: shows in vanilla mode while the engine cuts air acceleration near the top of a jump
 - Stamina indicator: how high you jump compared to full stamina, in vanilla mode
+- W release: how many ticks early or late you released W for a long jump, ladder jump, or weird jump
 - Shorter preference codes that include every setting. Codes from the older versions and forks (Sikari, zer0.k, AXE, and FKZ) still load. If one was cut off, the settings before the cut load
 - Lots of fixes
 

@@ -23,6 +23,14 @@ MHudBoolPreference IndicatorsAbbreviations;
 
 MHudBoolPreference IndicatorsFTGEnabled;
 MHudBoolPreference IndicatorsCrouchEnabled;
+MHudEnumPreference IndicatorsRelease;
+
+static const char ReleaseModes[ReleaseMode_COUNT][] =
+{
+    "Disabled",
+    "Early and late",
+    "Always"
+};
 
 static float LastLowStaminaTime[MAXPLAYERS + 1];
 
@@ -48,6 +56,7 @@ void OnPluginStart_Elements_Other_Indicators()
     IndicatorsSTEnabled = new MHudBoolPreference("indicators_st_enabled", "Indicators - Stamina", false);
     IndicatorsFTGEnabled = new MHudBoolPreference("indicators_ftg", "Indicators - First Tick Gain", false);
     IndicatorsCrouchEnabled = new MHudBoolPreference("indicators_crouch", "Indicators - Crouch Status", false);
+    IndicatorsRelease = new MHudEnumPreference("indicators_release", "Indicators - W Release", ReleaseModes, sizeof(ReleaseModes) - 1, ReleaseMode_None);
     IndicatorsAbbreviations = new MHudBoolPreference("indicators_abbrs", "Indicators - Abbreviations", true);
     IndicatorsColor = new MHudRGBPreference("indicators_color", "Indicators - Color", 0, 255, 0);
     IndicatorsJBColor = new MHudRGBPreference("indicators_jb_color", "Indicators - Jump Bug Color", 0, 255, 0);
@@ -87,9 +96,10 @@ void OnGameFrame_Element_Indicators(int client, int target)
     bool isCrouched = (GetEntityFlags(target) & FL_DUCKING == FL_DUCKING);
     bool isInAir = !(GetEntityFlags(target) & FL_ONGROUND == FL_ONGROUND);
     bool drawCrouch = isCrouched && isInAir && IndicatorsCrouchEnabled.GetBool(client);
+    bool drawRelease = IsReleaseActive(target) && !gB_GotBotInfo[target] && ShouldDrawRelease(client, gI_ReleaseTicks[target]);
 
     // Nothing enabled
-    if (!drawJB && !drawCJ && !drawMJ && !drawPB && !drawEB && !drawPX && !drawTB && !drawHB && !drawDS && !drawST && !drawFTG && !drawCrouch)
+    if (!drawJB && !drawCJ && !drawMJ && !drawPB && !drawEB && !drawPX && !drawTB && !drawHB && !drawDS && !drawST && !drawFTG && !drawCrouch && !drawRelease)
     {
         return;
     }
@@ -119,6 +129,10 @@ void OnGameFrame_Element_Indicators(int client, int target)
     char stamina[16];
     FormatEx(stamina, sizeof(stamina), "%s %d%%", useAbbr ? "ST" : "STAMINA", jumpHeight);
 
+    char release[16];
+    int releaseTicks = gI_ReleaseTicks[target];
+    FormatEx(release, sizeof(release), "%s %s%d", useAbbr ? "W" : "W RELEASE", releaseTicks > 0 ? "+" : "", releaseTicks);
+
     char buffer[160];
     AppendIndicator(buffer, sizeof(buffer), drawJB, useAbbr ? "JB" : "JUMPBUG");
     AppendIndicator(buffer, sizeof(buffer), drawCJ, useAbbr ? "CJ" : "CROUCH JUMP");
@@ -132,6 +146,7 @@ void OnGameFrame_Element_Indicators(int client, int target)
     AppendIndicator(buffer, sizeof(buffer), drawST, stamina);
     AppendIndicator(buffer, sizeof(buffer), drawFTG, useAbbr ? "G" : "FIRST TICK GAIN");
     AppendIndicator(buffer, sizeof(buffer), drawCrouch, useAbbr ? "C" : "CROUCHED");
+    AppendIndicator(buffer, sizeof(buffer), drawRelease, release);
     ShowSyncHudText(client, g_IndicatorsHudSync, "%s", buffer);
 }
 
@@ -141,6 +156,12 @@ static int GetJumpHeightPercent(int client)
     float stamina = gB_HasJumpStamina[client] ? gF_JumpStamina[client] : GetEntPropFloat(client, Prop_Send, "m_flStamina");
     float speedFactor = FloatMax(0.0, FloatMin(1.0, 1.0 - stamina / 100.0));
     return RoundToNearest(speedFactor * speedFactor * 100.0);
+}
+
+static bool ShouldDrawRelease(int client, int ticks)
+{
+    int mode = IndicatorsRelease.GetInt(client);
+    return mode == ReleaseMode_Always || (mode == ReleaseMode_EarlyLate && ticks != 0);
 }
 
 static void AppendIndicator(char[] buffer, int maxlength, bool draw, const char[] text)

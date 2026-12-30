@@ -72,6 +72,7 @@ void OnClientPutInServer_DistPred(int client)
 public void GOKZ_JS_OnTakeoff(int client, int jumpType)
 {
     gI_DistPredJumpType[client] = jumpType;
+    OnTakeoff_Release(client, jumpType);
 }
 
 static bool LoadDistPredTiers()

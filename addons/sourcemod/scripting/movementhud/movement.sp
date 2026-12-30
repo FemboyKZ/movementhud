@@ -27,6 +27,9 @@ float gF_LastJumpInput[MAXPLAYERS + 1];
 float gF_JumpStamina[MAXPLAYERS + 1];
 bool gB_HasJumpStamina[MAXPLAYERS + 1];
 
+bool gB_ShowRelease[MAXPLAYERS + 1];
+int gI_ReleaseTicks[MAXPLAYERS + 1];
+
 float gF_JumpStartOrigin[MAXPLAYERS + 1][3];
 float gF_JumpFloorZ[MAXPLAYERS + 1];
 bool gB_HasJumpFloor[MAXPLAYERS + 1];
@@ -285,6 +288,7 @@ static void ResetTakeoff(int client)
     gB_HasJumpFloor[client] = false;
     gB_LadderTakeoff[client] = false;
     gB_HasJumpStamina[client] = false;
+    gB_ShowRelease[client] = false;
 
     gB_DidJump[client] = false;
     gB_DidPerf[client] = false;

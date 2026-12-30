@@ -59,6 +59,14 @@ enum
 
 enum
 {
+    ReleaseMode_None = 0,
+    ReleaseMode_EarlyLate,
+    ReleaseMode_Always,
+    ReleaseMode_COUNT
+};
+
+enum
+{
     Char_W,
     Char_A,
     Char_S,

@@ -32,6 +32,7 @@ bool gB_GOKZReplays;
 #include "movementhud/prediction.sp"
 #include "movementhud/edge.sp"
 #include "movementhud/jbtiming.sp"
+#include "movementhud/release.sp"
 #include "movementhud/elements/distpred.sp"
 
 #include "movementhud/preferences.sp"
@@ -143,6 +144,7 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 {
 	OnPlayerRunCmdPost_Movement(client, buttons, mouse);
 	OnPlayerRunCmdPost_JBTiming(client, buttons);
+	OnPlayerRunCmdPost_Release(client, buttons);
 }
 
 public void OnGameFrame()
