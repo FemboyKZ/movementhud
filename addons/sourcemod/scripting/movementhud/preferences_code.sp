@@ -60,7 +60,8 @@ char CodeSettings[][][] =
     { "distpred_jb", "0" },
     { "speed_deadstrafe", "0" },
     { "speed_color_deadstrafe", "255 32 32" },
-    { "indicators_ds_enabled", "0" }
+    { "indicators_ds_enabled", "0" },
+    { "indicators_st_enabled", "0" }
 };
 
 static const char Base64Url[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";

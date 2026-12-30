@@ -17,11 +17,14 @@ MHudBoolPreference IndicatorsPXEnabled;
 MHudBoolPreference IndicatorsTBEnabled;
 MHudBoolPreference IndicatorsHBEnabled;
 MHudBoolPreference IndicatorsDSEnabled;
+MHudBoolPreference IndicatorsSTEnabled;
 
 MHudBoolPreference IndicatorsAbbreviations;
 
 MHudBoolPreference IndicatorsFTGEnabled;
 MHudBoolPreference IndicatorsCrouchEnabled;
+
+static float LastLowStaminaTime[MAXPLAYERS + 1];
 
 void OnPluginStart_Elements_Mode_Indicators()
 {
@@ -42,6 +45,7 @@ void OnPluginStart_Elements_Other_Indicators()
     IndicatorsTBEnabled = new MHudBoolPreference("indicators_tb_enabled", "Indicators - Texture Bug", false);
     IndicatorsHBEnabled = new MHudBoolPreference("indicators_hb_enabled", "Indicators - Head Bounce", false);
     IndicatorsDSEnabled = new MHudBoolPreference("indicators_ds_enabled", "Indicators - Dead Strafe", false);
+    IndicatorsSTEnabled = new MHudBoolPreference("indicators_st_enabled", "Indicators - Stamina", false);
     IndicatorsFTGEnabled = new MHudBoolPreference("indicators_ftg", "Indicators - First Tick Gain", false);
     IndicatorsCrouchEnabled = new MHudBoolPreference("indicators_crouch", "Indicators - Crouch Status", false);
     IndicatorsAbbreviations = new MHudBoolPreference("indicators_abbrs", "Indicators - Abbreviations", true);
@@ -71,13 +75,21 @@ void OnGameFrame_Element_Indicators(int client, int target)
     bool hbActive = gB_DidHeadBounce[target] || (GetEngineTime() - gF_LastHeadBounceTime[target] <= INDICATORS_DECAY);
     bool drawHB = hbActive && IndicatorsHBEnabled.GetBool(client);
     bool drawDS = IsDeadStrafing(target) && IndicatorsDSEnabled.GetBool(client);
+    int jumpHeight = GetJumpHeightPercent(target);
+    if (jumpHeight < 100)
+    {
+        LastLowStaminaTime[target] = GetEngineTime();
+    }
+    bool stActive = GetEngineTime() - LastLowStaminaTime[target] <= INDICATORS_DECAY;
+    bool drawST = stActive && !gB_GotBotInfo[target] && GOKZ_GetCoreOption(target, Option_Mode) == Mode_Vanilla
+        && IndicatorsSTEnabled.GetBool(client);
     bool drawFTG = gB_FirstTickGain[target] && IndicatorsFTGEnabled.GetBool(client);
     bool isCrouched = (GetEntityFlags(target) & FL_DUCKING == FL_DUCKING);
     bool isInAir = !(GetEntityFlags(target) & FL_ONGROUND == FL_ONGROUND);
     bool drawCrouch = isCrouched && isInAir && IndicatorsCrouchEnabled.GetBool(client);
 
     // Nothing enabled
-    if (!drawJB && !drawCJ && !drawMJ && !drawPB && !drawEB && !drawPX && !drawTB && !drawHB && !drawDS && !drawFTG && !drawCrouch)
+    if (!drawJB && !drawCJ && !drawMJ && !drawPB && !drawEB && !drawPX && !drawTB && !drawHB && !drawDS && !drawST && !drawFTG && !drawCrouch)
     {
         return;
     }
@@ -104,7 +116,10 @@ void OnGameFrame_Element_Indicators(int client, int target)
 
     bool useAbbr = IndicatorsAbbreviations.GetBool(client);
 
-    char buffer[128];
+    char stamina[16];
+    FormatEx(stamina, sizeof(stamina), "%s %d%%", useAbbr ? "ST" : "STAMINA", jumpHeight);
+
+    char buffer[160];
     AppendIndicator(buffer, sizeof(buffer), drawJB, useAbbr ? "JB" : "JUMPBUG");
     AppendIndicator(buffer, sizeof(buffer), drawCJ, useAbbr ? "CJ" : "CROUCH JUMP");
     AppendIndicator(buffer, sizeof(buffer), drawMJ, useAbbr ? "MJ" : "MINI JUMP");
@@ -114,9 +129,18 @@ void OnGameFrame_Element_Indicators(int client, int target)
     AppendIndicator(buffer, sizeof(buffer), drawTB, useAbbr ? "TB" : "TEXTURE BUG");
     AppendIndicator(buffer, sizeof(buffer), drawHB, useAbbr ? "HB" : "HEAD BOUNCE");
     AppendIndicator(buffer, sizeof(buffer), drawDS, useAbbr ? "DS" : "DEAD STRAFE");
+    AppendIndicator(buffer, sizeof(buffer), drawST, stamina);
     AppendIndicator(buffer, sizeof(buffer), drawFTG, useAbbr ? "G" : "FIRST TICK GAIN");
     AppendIndicator(buffer, sizeof(buffer), drawCrouch, useAbbr ? "C" : "CROUCHED");
     ShowSyncHudText(client, g_IndicatorsHudSync, "%s", buffer);
+}
+
+// Stamina scales a jump's speed, and its height goes with the speed squared.
+static int GetJumpHeightPercent(int client)
+{
+    float stamina = gB_HasJumpStamina[client] ? gF_JumpStamina[client] : GetEntPropFloat(client, Prop_Send, "m_flStamina");
+    float speedFactor = FloatMax(0.0, FloatMin(1.0, 1.0 - stamina / 100.0));
+    return RoundToNearest(speedFactor * speedFactor * 100.0);
 }
 
 static void AppendIndicator(char[] buffer, int maxlength, bool draw, const char[] text)

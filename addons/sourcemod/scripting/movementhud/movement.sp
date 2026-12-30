@@ -23,6 +23,10 @@ float gF_OldSpeed[MAXPLAYERS + 1];
 float gF_CurrentSpeed[MAXPLAYERS + 1];
 float gF_LastJumpInput[MAXPLAYERS + 1];
 
+// The stamina the current jump took off with, before the jump's own cost.
+float gF_JumpStamina[MAXPLAYERS + 1];
+bool gB_HasJumpStamina[MAXPLAYERS + 1];
+
 float gF_JumpStartOrigin[MAXPLAYERS + 1][3];
 float gF_JumpFloorZ[MAXPLAYERS + 1];
 bool gB_HasJumpFloor[MAXPLAYERS + 1];
@@ -143,6 +147,12 @@ bool IsDeadStrafing(int client)
 
 // =====[ PRIVATE ]=====
 
+public Action Movement_OnJumpPre(int client, float origin[3], float velocity[3])
+{
+    gF_JumpStamina[client] = GetEntPropFloat(client, Prop_Send, "m_flStamina");
+    return Plugin_Continue;
+}
+
 public void Movement_OnPlayerJump(int client, bool jumpbug)
 {
     gB_DidJump[client] = true;
@@ -151,14 +161,13 @@ public void Movement_OnPlayerJump(int client, bool jumpbug)
 
 public void Movement_OnStopTouchGround(int client, bool jumped, bool ladderJump, bool jumpbug)
 {
-    if (!jumpbug)
+    if (jumpbug)
     {
-        return;
+        ResetTakeoff(client);
+        gB_DidJump[client] = true;
+        gB_DidJumpBug[client] = true;
     }
-
-    ResetTakeoff(client);
-    gB_DidJump[client] = true;
-    gB_DidJumpBug[client] = true;
+    gB_HasJumpStamina[client] = jumped;
 }
 
 public void Movement_OnPlayerEdgebug(int client, float origin[3], float velocity[3])
@@ -275,6 +284,7 @@ static void ResetTakeoff(int client)
     gF_TakeoffSpeed[client] = 0.0;
     gB_HasJumpFloor[client] = false;
     gB_LadderTakeoff[client] = false;
+    gB_HasJumpStamina[client] = false;
 
     gB_DidJump[client] = false;
     gB_DidPerf[client] = false;
