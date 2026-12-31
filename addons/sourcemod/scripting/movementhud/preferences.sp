@@ -223,6 +223,17 @@ void SetPreferenceAndPrint(int client, Preference preference, char[] newValue)
 	MHud_PrintToChat(client, "\x05%s\x01 has been set to: \x03%s\x01 (\x0C%s\x01)", preference.Name, value, display);
 }
 
+void ResetPreferenceAndPrint(int client, Preference preference)
+{
+	char value[MHUD_MAX_VALUE];
+	if (Call_InputHandler(client, preference, preference.DefaultValue, value) || value[0] == '\0')
+	{
+		value = preference.DefaultValue;
+	}
+
+	SetPreferenceAndPrint(client, preference, value);
+}
+
 bool Call_InputHandler(int client, Preference preference, char[] input, char buffer[MHUD_MAX_VALUE])
 {
 	if (preference.InputHandler == INVALID_FUNCTION)

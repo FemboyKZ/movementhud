@@ -95,7 +95,7 @@ static void HandleResetInput(int client, char preferenceId[MHUD_MAX_ID])
 		return;
 	}
 
-	SetPreferenceAndPrint(client, preference, preference.DefaultValue);
+	ResetPreferenceAndPrint(client, preference);
 }
 
 static void HandlePreferenceInput(int client, char preferenceId[MHUD_MAX_ID], char input[MHUD_MAX_VALUE])

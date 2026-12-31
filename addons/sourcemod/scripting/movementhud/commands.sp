@@ -189,7 +189,7 @@ public Action Command_Preference(int client, int args)
 
 	if (StrEqual(action, "reset", false))
 	{
-		SetPreferenceAndPrint(client, preference, preference.DefaultValue);
+		ResetPreferenceAndPrint(client, preference);
 		return Plugin_Handled;
 	}
 
