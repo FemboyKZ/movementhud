@@ -4,18 +4,18 @@ methodmap MHudEnumPreference < MHudPreference
 		char id[MHUD_MAX_ID],
 		char name[MHUD_MAX_NAME],
 		const char[][] values,
-		int numValues,
+		int maxValue,
 		int defaultInt
 	) {
 		char defaultVal[MHUD_MAX_VALUE];
 		IntToString(defaultInt, defaultVal, sizeof(defaultVal));
 
 		char format[64];
-		Format(format, sizeof(format), "<\x030-%d\x01>", numValues);
+		Format(format, sizeof(format), "<\x030-%d\x01>", maxValue);
 
 		MHudPreference preference = MHudPreference.Create(id, name, defaultVal);
 
-		for (int i = 0; i <= numValues; i++)
+		for (int i = 0; i <= maxValue; i++)
 		{
 			char szKey[64];
 			Format(szKey, sizeof(szKey), "values[%d]", i);
@@ -29,7 +29,7 @@ methodmap MHudEnumPreference < MHudPreference
 			preference
 				.WithMetadata("type", "enum")
 				.WithMetadata("format", format)
-				.WithMetadataCell("max", numValues)
+				.WithMetadataCell("max", maxValue)
 				.WithMetadataCell("self", preference)
 				.HandleInput(MHud_Enum_InputHandler)
 				.HandleDisplay(MHud_Enum_DisplayHandler)
