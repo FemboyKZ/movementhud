@@ -25,8 +25,6 @@ public void OnAskPluginLoad2_Forwards()
 	OnMovementTakeoff = new GlobalForward("MHud_Movement_OnTakeoff", ET_Single, Param_Cell, Param_Cell, Param_CellByRef, Param_FloatByRef);
 }
 
-// =====[ PUBLIC ]=====
-
 void Call_OnReady()
 {
 	Call_StartForward(OnReady);

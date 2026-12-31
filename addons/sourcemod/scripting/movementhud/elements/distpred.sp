@@ -40,12 +40,9 @@ static const char EdgeModes[EdgeMode_COUNT][] =
 
 #define EDGE_HOLD_TIME 1.0
 
-// Tier distance thresholds loaded from GOKZ config
-// Indexed by [jumpType][mode][tier]
 static float gF_DistPredTiers[JUMPTYPE_COUNT - 3][MODE_COUNT][DISTANCETIER_COUNT];
 static bool gB_DistPredTiersLoaded;
 
-// Track current jump type per player (set by GOKZ_JS_OnTakeoff)
 static int gI_DistPredJumpType[MAXPLAYERS + 1] = { JumpType_LongJump, ... };
 
 void OnPluginStart_Elements_Mode_DistPred()
@@ -112,10 +109,10 @@ static bool LoadDistPredTiers()
 				gF_DistPredTiers[jumpType][mode][tier] = kv.GetFloat(gC_DistanceTierKeys[tier], 0.0);
 			}
 
-			kv.GoBack(); // back from mode
+			kv.GoBack();
 		}
 
-		kv.GoBack(); // back from jumpType
+		kv.GoBack();
 	}
 
 	delete kv;

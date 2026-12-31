@@ -1,5 +1,3 @@
-// =====[ HELPERS ]=====
-
 static char RGBMapping[][][] =
 {
 	{ "255 0 0", "Red" },
@@ -24,8 +22,6 @@ static void StringToRGB(const char[] str, int rgb[3])
 	rgb[1] = MHud_ClampInt(StringToInt(entries[1]), 0, 255);
 	rgb[2] = MHud_ClampInt(StringToInt(entries[2]), 0, 255);
 }
-
-// =====[ IMPLEMENTATION ]=====
 
 methodmap MHudRGBPreference < MHudPreference
 {

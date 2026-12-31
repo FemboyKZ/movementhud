@@ -6,7 +6,6 @@ void OnPluginStart_Commands()
 
 	RegConsoleCmd("sm_mhud_preferences", Command_MHud_Preferences);
 
-	// Backwards compat aliases
 	RegConsoleCmd("sm_mhud_settings_export", Command_MHud_Export);
 	RegConsoleCmd("sm_mhud_settings_import", Command_MHud_Import);
 
@@ -106,7 +105,6 @@ public Action Command_MHud_Preferences(int client, int args)
 
 	int page = MHud_ClampInt(StringToInt(szPage), 1, availablePages);
 
-	// Slicing
 	int cursor = (page - 1) * entriesPerPage;
 	int goUntil = MHud_ClampInt(page * entriesPerPage, 0, g_Preferences.Length);
 
@@ -206,8 +204,6 @@ public Action Command_Preference(int client, int args)
 	PrintToConsole(client, "- %s reset", cmdName);
 	return Plugin_Handled;
 }
-
-// =====[ PRIVATE ]=====
 
 static bool IsServerConsole(int client)
 {

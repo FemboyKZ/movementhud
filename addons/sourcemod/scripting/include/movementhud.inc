@@ -3,8 +3,6 @@
 #endif
 #define _MovementHUD_included_
 
-// =====[ TYPES ]=====
-
 #define MHUD_MAX_ID 24
 #define MHUD_MAX_NAME 64
 #define MHUD_MAX_VALUE 100
@@ -32,8 +30,6 @@ typeset MHudPreferenceGetNextHandler
 	function bool (int client, char buffer[MHUD_MAX_VALUE]);
 	function bool (int client, char buffer[MHUD_MAX_VALUE], StringMap metadata);
 };
-
-// =====[ FORWARDS ]=====
 
 /**
  * Called when MovementHUD is ready.
@@ -92,8 +88,6 @@ forward void MHud_OnPreferenceValueSet(int client, char id[MHUD_MAX_ID], char va
 
 forward void MHud_Movement_OnTakeoff(int client, bool didJump, bool &didPerf, float &takeoffSpeed);
 
-// =====[ NATIVES ]=====
-
 /**
  * Gets the ready status of MovementHUD.
  *
@@ -107,8 +101,6 @@ native bool MHud_IsReady();
  * @return				Amount of resources disposed.
  */
 native int MHud_DisposeResources();
-
-// =====[ METHODMAP ]=====
 
 methodmap MHudPreference < Handle
 {
@@ -164,8 +156,6 @@ methodmap MHudPreference < Handle
 	}
 }
 
-// =====[ STOCKS ]=====
-
 stock void MHud_PrintToChat(int client, const char[] format, any ...)
 {
 	SetGlobalTransTarget(client);
@@ -176,8 +166,6 @@ stock void MHud_PrintToChat(int client, const char[] format, any ...)
 	PrintToChat(client, "%s %s", MHUD_TAG_COLOR, buffer);
 }
 
-// =====[ HANDLERS ]=====
-
 #tryinclude <movementhud/helpers>
 #tryinclude <movementhud/keycenter>
 #tryinclude <movementhud/builtins>
@@ -185,8 +173,6 @@ stock void MHud_PrintToChat(int client, const char[] format, any ...)
 #tryinclude <movementhud/preference-rgb>
 #tryinclude <movementhud/preference-bool>
 #tryinclude <movementhud/preference-enum>
-
-// =====[ DEPENDENCY ]=====
 
 public SharedPlugin __pl_MovementHUD =
 {

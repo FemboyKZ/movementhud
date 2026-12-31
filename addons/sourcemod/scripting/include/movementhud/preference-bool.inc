@@ -1,5 +1,3 @@
-// =====[ HELPERS ]=====
-
 static char TruthyValues[][] =
 {
 	"1",
@@ -22,8 +20,6 @@ stock bool MHud_StringToBool(const char[] str)
 
 	return false;
 }
-
-// =====[ IMPLEMENTATION ]=====
 
 methodmap MHudBoolPreference < MHudPreference
 {

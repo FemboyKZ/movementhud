@@ -1,5 +1,3 @@
-// =====[ LISTENERS ]=====
-
 void OnAskPluginLoad2_Natives()
 {
 	CreateNative("MHud_IsReady", Native_IsReady);
@@ -20,8 +18,6 @@ void OnAskPluginLoad2_Natives()
 	CreateNative("MHudPreference.WithMetadata", Native_PreferenceSetMetadata);
 	CreateNative("MHudPreference.WithMetadataCell", Native_PreferenceSetMetadataCell);
 }
-
-// =====[ PUBLIC ]=====
 
 public int Native_IsReady(Handle plugin, int numParams)
 {

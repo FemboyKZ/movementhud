@@ -18,8 +18,6 @@ enum struct Preference
 ArrayList g_Preferences;
 StringMap g_PreferenceMap;
 
-// =====[ LISTENERS ]=====
-
 void OnPluginStart_Preferences()
 {
 	g_Preferences = new ArrayList(sizeof(Preference));
@@ -35,8 +33,6 @@ void OnClientCookiesCached_Preferences(int client)
 {
 	InvalidatePreferencesValueCache(client);
 }
-
-// =====[ PUBLIC ]=====
 
 int DisposePreferencesForPlugin(Handle plugin)
 {
@@ -270,8 +266,6 @@ bool Call_GetNextHandler(int client, Preference preference, char buffer[MHUD_MAX
 
 	return result;
 }
-
-// =====[ HELPERS ]=====
 
 static void SetPreferenceValueCache(int client, Preference preference, char value[MHUD_MAX_VALUE])
 {

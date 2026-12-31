@@ -115,7 +115,6 @@ void OnGameFrame_Element_Indicators(int client, int target)
 	bool drawRelease = IsReleaseActive(target) && !gB_GotBotInfo[target] && ShouldDrawRelease(client, gI_ReleaseTicks[target]);
 	bool drawLag = IsLagActive(target) && !gB_GotBotInfo[target] && IndicatorsLag.GetBool(client);
 
-	// Nothing enabled
 	if (!drawJB && !drawJBMiss && !drawCJ && !drawMJ && !drawPB && !drawEB && !drawPX && !drawTB && !drawHB && !drawDS && !drawST && !drawFTG && !drawCrouch && !drawRelease && !drawLag)
 	{
 		return;

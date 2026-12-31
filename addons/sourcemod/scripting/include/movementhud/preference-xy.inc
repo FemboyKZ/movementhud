@@ -1,5 +1,3 @@
-// =====[ HELPERS ]=====
-
 static char XYMapping[][][] =
 {
 	{ "-1 900", "Bottom" },
@@ -21,8 +19,6 @@ static void StringToXY(const char[] str, int xy[2])
 	xy[0] = MHud_ClampInt(StringToInt(entries[0]), -1, 1000);
 	xy[1] = MHud_ClampInt(StringToInt(entries[1]), -1, 1000);
 }
-
-// =====[ IMPLEMENTATION ]=====
 
 methodmap MHudXYPreference < MHudPreference
 {

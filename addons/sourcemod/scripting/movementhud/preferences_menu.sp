@@ -112,7 +112,6 @@ void DisplayPreferencesMenu(int client, bool advanced, int displayAt = 0)
 
 		char display[256];
 
-		// Strip category prefix from name for cleaner display
 		char name[64];
 		if (prefixLen > 0 && strncmp(preference.Name, categoryPrefix, prefixLen) == 0)
 		{
@@ -123,7 +122,6 @@ void DisplayPreferencesMenu(int client, bool advanced, int displayAt = 0)
 			strcopy(name, sizeof(name), preference.Name);
 		}
 
-		// Show raw values if in custom mode
 		if (advanced)
 		{
 			char value[MHUD_MAX_VALUE];

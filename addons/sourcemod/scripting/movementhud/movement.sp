@@ -61,8 +61,6 @@ static int SpeedChangeIndex[MAXPLAYERS + 1];
 
 static int SurfaceFrictionOffset;
 
-// =====[ LISTENERS ]=====
-
 void OnPluginStart_Movement()
 {
 	GameData gameData = new GameData("movementhud.games");
@@ -152,8 +150,6 @@ bool IsDeadStrafing(int client)
 		&& GetEntDataFloat(client, SurfaceFrictionOffset) == 0.25
 		&& GOKZ_GetCoreOption(client, Option_Mode) == Mode_Vanilla;
 }
-
-// =====[ PRIVATE ]=====
 
 public Action Movement_OnJumpPre(int client, float origin[3], float velocity[3])
 {
@@ -249,7 +245,6 @@ static void TrackMovement(int client)
 
 	if (moveType != MOVETYPE_WALK)
 	{
-		// Can't airstrafe without the right movetype.
 		gB_FirstTickGain[client] = false;
 		gB_PendingFirstTickGain[client] = false;
 	}
@@ -280,7 +275,6 @@ static void TrackMovement(int client)
 	}
 	else
 	{
-		// Just left a ladder.
 		if (moveType != OldMoveType[client]
 			&& OldMoveType[client] == MOVETYPE_LADDER)
 		{
@@ -289,7 +283,6 @@ static void TrackMovement(int client)
 			gB_DidJump[client] = true;
 		}
 
-		// Jumped or fell off a ledge, probably.
 		// Not in MovementAPI's jumpbug forward, mode plugins may set the perf after us.
 		if (OldOnGround[client] || gB_DidJumpBug[client])
 		{
@@ -341,7 +334,6 @@ static void ResetTakeoff(int client)
 
 static void DoTakeoff(int client, bool didJump)
 {
-	// Guard against duplicate takeoff dispatch within the same airtime
 	if (gB_DidTakeoff[client])
 	{
 		return;
