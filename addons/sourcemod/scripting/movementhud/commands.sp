@@ -171,7 +171,7 @@ public Action Command_Preference(int client, int args)
 		}
 
 		StripQuotes(szArgs[valueIdx]);
-		HandleSetCommand(client, preference, szArgs[valueIdx]);
+		SetPreferenceAndPrint(client, preference, szArgs[valueIdx]);
 		return Plugin_Handled;
 	}
 
@@ -189,7 +189,7 @@ public Action Command_Preference(int client, int args)
 
 	if (StrEqual(action, "reset", false))
 	{
-		HandleResetCommand(client, preference);
+		SetPreferenceAndPrint(client, preference, preference.DefaultValue);
 		return Plugin_Handled;
 	}
 
@@ -235,17 +235,6 @@ static void PrintSetUsage(int client, Preference preference)
 	PrintToConsole(client, "Usage: %s set %s", cmdName, format);
 }
 
-static void HandleSetCommand(int client, Preference preference, char[] value)
-{
-	bool isSet = SetPreferenceValue(client, preference, value);
-	if (!isSet)
-	{
-		return;
-	}
-
-	PrintChangeMessage(client, preference);
-}
-
 static void HandleInfoCommand(int client, Preference preference)
 {
 	char type[32] = "N/A";
@@ -253,9 +242,6 @@ static void HandleInfoCommand(int client, Preference preference)
 
 	char format[64];
 	GetPreferenceFormat(true, preference, format, sizeof(format));
-
-	char defaultVal[MHUD_MAX_VALUE];
-	GetPreferenceDefault(preference.Id, defaultVal);
 
 	char pluginFile[PLATFORM_MAX_PATH];
 	GetPluginFilename(preference.OwningPlugin, pluginFile, sizeof(pluginFile));
@@ -266,7 +252,7 @@ static void HandleInfoCommand(int client, Preference preference)
 	PrintToConsole(client, "- Type: %s", type);
 	PrintToConsole(client, "- Format: %s", format);
 	PrintToConsole(client, "- Provider: %s", pluginFile);
-	PrintToConsole(client, "- Default value: %s", defaultVal);
+	PrintToConsole(client, "- Default value: %s", preference.DefaultValue);
 }
 
 static void HandleCycleCommand(int client, Preference preference)
@@ -279,22 +265,5 @@ static void HandleCycleCommand(int client, Preference preference)
 		return;
 	}
 
-	bool isSet = SetPreferenceValue(client, preference, value);
-	if (!isSet)
-	{
-		return;
-	}
-
-	PrintChangeMessage(client, preference);
-}
-
-static void HandleResetCommand(int client, Preference preference)
-{
-	bool isSet = SetPreferenceValue(client, preference, preference.DefaultValue);
-	if (!isSet)
-	{
-		return;
-	}
-
-	PrintChangeMessage(client, preference);
+	SetPreferenceAndPrint(client, preference, value);
 }

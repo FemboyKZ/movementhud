@@ -95,10 +95,7 @@ static void HandleResetInput(int client, char preferenceId[MHUD_MAX_ID])
 		return;
 	}
 
-	if (SetPreferenceValue(client, preference, preference.DefaultValue))
-	{
-		PrintChangeMessage(client, preference);
-	}
+	SetPreferenceAndPrint(client, preference, preference.DefaultValue);
 }
 
 static void HandlePreferenceInput(int client, char preferenceId[MHUD_MAX_ID], char input[MHUD_MAX_VALUE])
@@ -111,10 +108,7 @@ static void HandlePreferenceInput(int client, char preferenceId[MHUD_MAX_ID], ch
 		return;
 	}
 
-	if (SetPreferenceValue(client, preference, input))
-	{
-		PrintChangeMessage(client, preference);
-	}
+	SetPreferenceAndPrint(client, preference, input);
 }
 
 static void ResetWaitForPreferenceChatInputFromClient(int client, bool fromTimer = false)

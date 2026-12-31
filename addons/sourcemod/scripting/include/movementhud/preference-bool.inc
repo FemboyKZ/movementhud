@@ -8,11 +8,40 @@ static char TruthyValues[][] =
 	"enabled"
 };
 
+static char FalsyValues[][] =
+{
+	"0",
+	"off",
+	"no",
+	"false",
+	"disable",
+	"disabled"
+};
+
 stock bool MHud_StringToBool(const char[] str)
 {
 	for (int i = 0; i < sizeof(TruthyValues); i++)
 	{
 		if (StrEqual(str, TruthyValues[i], false))
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+stock bool MHud_ParseBool(const char[] str, bool &value)
+{
+	value = MHud_StringToBool(str);
+	if (value)
+	{
+		return true;
+	}
+
+	for (int i = 0; i < sizeof(FalsyValues); i++)
+	{
+		if (StrEqual(str, FalsyValues[i], false))
 		{
 			return true;
 		}
@@ -65,10 +94,11 @@ methodmap MHudBoolPreference < MHudPreference
 
 public bool MHud_Bool_InputHandler(int client, char[] input, char buffer[MHUD_MAX_VALUE])
 {
-	bool value = MHud_StringToBool(input);
+	bool value;
+	bool valid = MHud_ParseBool(input, value);
 
 	IntToString(value, buffer, sizeof(buffer));
-	return true;
+	return valid;
 }
 
 public bool MHud_Bool_DisplayHandler(int client, char[] buffer, int maxlength, StringMap metadata)

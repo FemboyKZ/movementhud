@@ -64,12 +64,19 @@ public bool MHud_Enum_InputHandler(int client, char[] input, char buffer[MHUD_MA
 	int max;
 	metadata.GetValue("max", max);
 
-	// Commands and defaults files can turn a list on with "true", like an on/off setting.
-	int value = MHud_StringToBool(input) ? 1 : StringToInt(input);
-	int clamped = MHud_ClampInt(value, 0, max);
+	int value[1];
+	bool valid = MHud_ParseInts(input, value, 1);
 
-	IntToString(clamped, buffer, sizeof(buffer));
-	return true;
+	// Commands and defaults files can turn a list on with "true", like an on/off setting.
+	bool enabled;
+	if (!valid && MHud_ParseBool(input, enabled))
+	{
+		value[0] = enabled ? 1 : 0;
+		valid = true;
+	}
+
+	IntToString(MHud_ClampInt(value[0], 0, max), buffer, sizeof(buffer));
+	return valid;
 }
 
 public bool MHud_Enum_DisplayHandler(int client, char[] buffer, int maxlength, StringMap metadata)

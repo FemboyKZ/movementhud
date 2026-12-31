@@ -11,13 +11,13 @@ static char XYMapping[][][] =
 	{ "660 100", "Top right" }
 };
 
-static void StringToXY(const char[] str, int xy[2])
+static bool StringToXY(const char[] str, int xy[2])
 {
-	char entries[2][5];
-	ExplodeString(str, " ", entries, sizeof(entries), sizeof(entries[]));
+	bool valid = MHud_ParseInts(str, xy, sizeof(xy));
 
-	xy[0] = MHud_ClampInt(StringToInt(entries[0]), -1, 1000);
-	xy[1] = MHud_ClampInt(StringToInt(entries[1]), -1, 1000);
+	xy[0] = MHud_ClampInt(xy[0], -1, 1000);
+	xy[1] = MHud_ClampInt(xy[1], -1, 1000);
+	return valid;
 }
 
 methodmap MHudXYPreference < MHudPreference
@@ -73,10 +73,10 @@ methodmap MHudXYPreference < MHudPreference
 public bool MHud_XY_InputHandler(int client, char[] input, char buffer[MHUD_MAX_VALUE])
 {
 	int xy[2];
-	StringToXY(input, xy);
+	bool valid = StringToXY(input, xy);
 
 	Format(buffer, sizeof(buffer), "%d %d", xy[0], xy[1]);
-	return true;
+	return valid;
 }
 
 public bool MHud_XY_DisplayHandler(int client, char[] buffer, int maxlength, StringMap metadata)

@@ -13,14 +13,14 @@ static char RGBMapping[][][] =
 	{ "128 128 128", "Gray" }
 };
 
-static void StringToRGB(const char[] str, int rgb[3])
+static bool StringToRGB(const char[] str, int rgb[3])
 {
-	char entries[3][4];
-	ExplodeString(str, " ", entries, sizeof(entries), sizeof(entries[]));
+	bool valid = MHud_ParseInts(str, rgb, sizeof(rgb));
 
-	rgb[0] = MHud_ClampInt(StringToInt(entries[0]), 0, 255);
-	rgb[1] = MHud_ClampInt(StringToInt(entries[1]), 0, 255);
-	rgb[2] = MHud_ClampInt(StringToInt(entries[2]), 0, 255);
+	rgb[0] = MHud_ClampInt(rgb[0], 0, 255);
+	rgb[1] = MHud_ClampInt(rgb[1], 0, 255);
+	rgb[2] = MHud_ClampInt(rgb[2], 0, 255);
+	return valid;
 }
 
 methodmap MHudRGBPreference < MHudPreference
@@ -73,10 +73,10 @@ methodmap MHudRGBPreference < MHudPreference
 public bool MHud_RGB_InputHandler(int client, char[] input, char buffer[MHUD_MAX_VALUE])
 {
 	int rgb[3];
-	StringToRGB(input, rgb);
+	bool valid = StringToRGB(input, rgb);
 
 	Format(buffer, sizeof(buffer), "%d %d %d", rgb[0], rgb[1], rgb[2]);
-	return true;
+	return valid;
 }
 
 public bool MHud_RGB_DisplayHandler(int client, char[] buffer, int maxlength, StringMap metadata)

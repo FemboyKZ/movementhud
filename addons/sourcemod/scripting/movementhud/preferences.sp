@@ -137,8 +137,8 @@ void GetPreferenceValue(int client, Preference preference, char buffer[MHUD_MAX_
 	{
 		buffer = value;
 	}
-	// The default comes from a file edited by hand.
-	else if (!Call_InputHandler(client, preference, preference.DefaultValue, buffer))
+	// The default comes from a file edited by hand. Our handlers fill the buffer even when they reject it.
+	else if (!Call_InputHandler(client, preference, preference.DefaultValue, buffer) && buffer[0] == '\0')
 	{
 		buffer = preference.DefaultValue;
 	}
@@ -203,8 +203,17 @@ bool SavePreference(Preference newPreference)
 	return true;
 }
 
-void PrintChangeMessage(int client, Preference preference)
+void SetPreferenceAndPrint(int client, Preference preference, char[] newValue)
 {
+	if (!SetPreferenceValue(client, preference, newValue))
+	{
+		char format[64];
+		GetPreferenceFormat(false, preference, format, sizeof(format));
+
+		MHud_PrintToChat(client, "\x07Invalid value\x01 for \x05%s\x01, the format is: %s", preference.Name, format);
+		return;
+	}
+
 	char value[MHUD_MAX_VALUE];
 	GetPreferenceValue(client, preference, value);
 
