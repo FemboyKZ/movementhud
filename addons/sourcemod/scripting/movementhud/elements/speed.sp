@@ -105,10 +105,7 @@ void OnGameFrame_Element_Speed(int client, int target)
 	}
 	else
 	{
-		bool perf = gB_GotBotInfo[target]
-			? gH_BotInfo[target].HitPerf && !gH_BotInfo[target].OnGround
-			: gB_DidPerf[target];
-		MHudRGBPreference colorPreference = perf
+		MHudRGBPreference colorPreference = gB_DidPerf[target]
 			? SpeedPerfColor
 			: SpeedNormalColor;
 
