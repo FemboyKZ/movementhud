@@ -32,6 +32,8 @@ SM 1.12+
 - Shorter preference codes that include every setting. Codes from the older versions and forks (Sikari, zer0.k, AXE, and FKZ) still load. If one was cut off, the settings before the cut load
 - Lots of fixes
 
+Credits to misscatmint for many of these.
+
 ## **Differences** - LoB
 
 - Is now fully integrated into GOKZ, no tracking module required.

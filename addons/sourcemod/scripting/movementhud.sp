@@ -53,7 +53,7 @@ bool gB_GOKZReplays;
 public Plugin myinfo =
 {
 	name = "MovementHUD",
-	author = "Sikari, zer0.k, cinyan10, jvnipers",
+	author = "Sikari, zer0.k, jvnipers, misscatmint, cinyan10",
 	description = "Provides customizable displays for movement, FKZ version",
 	version = MHUD_VERSION,
 	url = MHUD_SOURCE_URL
