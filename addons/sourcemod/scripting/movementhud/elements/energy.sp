@@ -18,6 +18,15 @@ void OnPluginStart_Elements_Other_Energy()
 	DistPredEnergyLossColor = new MHudRGBPreference("distpred_energy_loss", "Distance Prediction - Energy Loss Color", 255, 0, 0);
 }
 
+void ResetEnergyHistory(int client)
+{
+	for (int i = 0; i < ENERGY_LOSS_TICKS; i++)
+	{
+		// Lower than any height.
+		History[client][i] = -1000000.0;
+	}
+}
+
 void OnPlayerRunCmdPost_Energy(int client)
 {
 	float energy = GetEnergyHeight(client);
@@ -41,8 +50,7 @@ void OnGameFrame_Element_Energy(int client, int target)
 		return;
 	}
 
-	bool onGround = gB_GotBotInfo[target] ? gH_BotInfo[target].OnGround : Movement_GetOnGround(target);
-	bool grounded = onGround || GetEntityMoveType(target) == MOVETYPE_LADDER;
+	bool grounded = IsTargetOnGround(target) || GetTargetMoveType(target) == MOVETYPE_LADDER;
 
 	float energy = GetEnergyHeight(target);
 	energy -= grounded ? GetCenterZ(target) : gF_JumpStartOrigin[target][2] + STANDING_CENTER;

@@ -121,6 +121,7 @@ public void OnClientPutInServer(int client)
 	OnClientPutInServer_Movement(client);
 	OnClientPutInServer_JBTiming(client);
 	OnClientPutInServer_DistPred(client);
+	ResetEnergyHistory(client);
 	OnClientPutInServer_Preferences(client);
 	OnClientPutInServer_PreferencesMenu(client);
 }

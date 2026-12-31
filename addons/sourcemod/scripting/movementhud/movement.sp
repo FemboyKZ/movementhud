@@ -117,7 +117,8 @@ void OnPlayerRunCmdPost_Movement(int client, int buttons, const int mouse[2])
 		gF_CurrentSpeed[client] = gH_BotInfo[client].Speed;
 		gI_Buttons[client] = gH_BotInfo[client].Buttons;
 
-		if (gH_BotInfo[client].Jumped || (gH_BotInfo[client].Buttons & IN_JUMP && gH_BotInfo[client].IsTakeoff))
+		// IsTakeoff stays set in the air.
+		if (gH_BotInfo[client].Jumped || (gH_BotInfo[client].Buttons & IN_JUMP && gH_BotInfo[client].IsTakeoff && OldOnGround[client]))
 		{
 			gB_DidJump[client] = true;
 		}
@@ -137,6 +138,17 @@ void OnPlayerRunCmdPost_Movement(int client, int buttons, const int mouse[2])
 	TrackMovement(client);
 }
 
+bool IsTargetOnGround(int client)
+{
+	return gB_GotBotInfo[client] ? gH_BotInfo[client].OnGround : Movement_GetOnGround(client);
+}
+
+// A replay bot's own movetype is walk on ladders.
+MoveType GetTargetMoveType(int client)
+{
+	return gB_GotBotInfo[client] && gH_BotInfo[client].OnLadder ? MOVETYPE_LADDER : GetEntityMoveType(client);
+}
+
 bool JumpedRecently(int client)
 {
 	return (GetEngineTime() - gF_LastJumpInput[client]) <= 0.10;
@@ -146,7 +158,7 @@ bool JumpedRecently(int client)
 bool IsDeadStrafing(int client)
 {
 	return GetEntityMoveType(client) == MOVETYPE_WALK
-		&& !IsOnGround(client)
+		&& !Movement_GetOnGround(client)
 		&& GetEntDataFloat(client, SurfaceFrictionOffset) == 0.25
 		&& GOKZ_GetCoreOption(client, Option_Mode) == Mode_Vanilla;
 }
@@ -169,6 +181,11 @@ public void Movement_OnStopTouchGround(int client, bool jumped, bool ladderJump,
 {
 	if (jumpbug)
 	{
+		// TrackMovement never sees this landing.
+		if (gB_DidTakeoff[client] && !gB_GotBotInfo[client])
+		{
+			DoLanding(client);
+		}
 		ResetTakeoff(client);
 		gB_DidJump[client] = true;
 		gB_DidJumpBug[client] = true;
@@ -178,7 +195,7 @@ public void Movement_OnStopTouchGround(int client, bool jumped, bool ladderJump,
 
 public Action Movement_OnTryPlayerMovePost(int client, float origin[3], float velocity[3])
 {
-	if (gB_Sliding[client] || IsOnGround(client))
+	if (gB_Sliding[client] || Movement_GetOnGround(client))
 	{
 		return Plugin_Continue;
 	}
@@ -229,6 +246,7 @@ public void GOKZ_OnTeleport(int client)
 	if (!gB_GotBotInfo[client])
 	{
 		ResetTakeoff(client);
+		ResetEnergyHistory(client);
 		Movement_GetOrigin(client, gF_JumpStartOrigin[client]);
 	}
 }
@@ -240,8 +258,8 @@ static void TrackMovement(int client)
 		gF_LastJumpInput[client] = GetEngineTime();
 	}
 
-	MoveType moveType = GetEntityMoveType(client);
-	bool onGround = gB_GotBotInfo[client] ? gH_BotInfo[client].OnGround : IsOnGround(client);
+	MoveType moveType = GetTargetMoveType(client);
+	bool onGround = IsTargetOnGround(client);
 
 	if (moveType != MOVETYPE_WALK)
 	{
@@ -303,11 +321,6 @@ static bool IsJumping(int client)
 	return (gI_Buttons[client] & IN_JUMP == IN_JUMP);
 }
 
-static bool IsOnGround(int client)
-{
-	return (GetEntityFlags(client) & FL_ONGROUND == FL_ONGROUND);
-}
-
 static void ResetTakeoff(int client)
 {
 	gB_DidTakeoff[client] = false;
@@ -362,11 +375,15 @@ static void DoTakeoff(int client, bool didJump)
 
 	gF_TakeoffEdge[client] = -1.0;
 	gI_TakeoffEdgeTicks[client] = -1;
-	if (gB_LadderTakeoff[client])
+	if (gB_GotBotInfo[client])
+	{
+		OnBotTakeoff_DistPred(client);
+	}
+	else if (gB_LadderTakeoff[client])
 	{
 		gF_TakeoffEdge[client] = LadderEdge(client, gF_JumpStartOrigin[client]);
 	}
-	else if (didJump && !gB_GotBotInfo[client])
+	else if (didJump)
 	{
 		float velocity[3];
 		Movement_GetTakeoffVelocity(client, velocity);

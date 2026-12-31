@@ -75,8 +75,26 @@ void OnClientPutInServer_DistPred(int client)
 
 public void GOKZ_JS_OnTakeoff(int client, int jumpType)
 {
+	// Replay bots are teleported every tick, which makes all their jumps invalid.
+	if (gB_GotBotInfo[client])
+	{
+		return;
+	}
+
 	gI_DistPredJumpType[client] = jumpType;
 	OnTakeoff_Release(client, jumpType);
+}
+
+void OnBotTakeoff_DistPred(int client)
+{
+	if (!gB_LadderTakeoff[client])
+	{
+		gI_DistPredJumpType[client] = JumpType_LongJump;
+	}
+	else
+	{
+		gI_DistPredJumpType[client] = JumpedRecently(client) ? JumpType_Ladderhop : JumpType_LadderJump;
+	}
 }
 
 static bool LoadDistPredTiers()
@@ -150,8 +168,7 @@ void OnGameFrame_Element_DistPred(int client, int target)
 		DrawEdge(client, target, edgeMode);
 	}
 
-	bool onGround = gB_GotBotInfo[target] ? gH_BotInfo[target].OnGround : Movement_GetOnGround(target);
-	if (onGround)
+	if (IsTargetOnGround(target))
 	{
 		return;
 	}
