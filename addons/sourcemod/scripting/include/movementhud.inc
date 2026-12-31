@@ -123,6 +123,7 @@ methodmap MHudPreference < Handle
 	/**
 	 * Finds a preference by its id.
 	 *
+	 * Each call returns a new handle, close it with delete.
 	 * The handle stops working once the preference is deleted, also when its plugin only reloads.
 	 * After MHud_OnPreferenceDeleted, call this again when MHud_OnPreferenceCreated has the same id.
 	 *
