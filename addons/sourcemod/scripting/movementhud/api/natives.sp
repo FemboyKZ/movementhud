@@ -63,7 +63,6 @@ public any Native_PreferenceCreate(Handle plugin, int numParams)
     bool exists = HasPreference(id);
     if (exists)
     {
-        // TODO: Throw if some argument is true?
         return CreatePreferenceThisParam(id, plugin);
     }
 

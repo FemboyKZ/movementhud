@@ -178,9 +178,6 @@ bool SetPreferenceValue(int client, Preference preference, char[] value)
 
     SetPreferenceValueCache(client, preference, buffer);
 
-    // TODO: Would the users care about the old value?
-    // This forward doesn't necessarily mean that the value changed
-    // We can go from value 1 -> value 1, this is still a "set" being done
     Call_OnPreferenceValueSet(client, preference.Id, buffer);
     return true;
 }

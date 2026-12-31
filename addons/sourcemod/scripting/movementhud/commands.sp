@@ -294,7 +294,6 @@ static void HandleCycleCommand(int client, Preference preference)
 
 static void HandleResetCommand(int client, Preference preference)
 {
-    // TODO: Param to bypass hooks?
     bool isSet = SetPreferenceValue(client, preference, preference.DefaultValue);
     if (!isSet)
     {
