@@ -98,7 +98,7 @@ enum
 };
 enum
 {
-	KeyMouseStyle_Disabled,
+	KeysMouseStyle_Disabled,
 	KeysMouseStyle_Side,
 	KeysMouseStyle_Line,
 	KeysMouseStyle_COUNT

@@ -43,7 +43,7 @@ void OnPluginStart_Elements_Other_Keys()
 	HudSync = CreateHudSynchronizer();
 
 	KeysSpaceMode = new MHudEnumPreference("keys_spacing_mode", "Keys - Spacing Mode", SpacingModes, sizeof(SpacingModes) - 1, KeysSpaceMode_NativeHD);
-	KeysMouseDirection = new MHudEnumPreference("keys_mouse_direction", "Keys - Mouse Direction", KeysStyle, sizeof(KeysStyle) - 1, KeyMouseStyle_Disabled);
+	KeysMouseDirection = new MHudEnumPreference("keys_mouse_direction", "Keys - Mouse Direction", KeysStyle, sizeof(KeysStyle) - 1, KeysMouseStyle_Disabled);
 	KeysColorBySpeed = new MHudEnumPreference("keys_color_by_speed", "Keys - Color by Speed", SpeedKeyColors, sizeof(SpeedKeyColors) - 1, SpeedKeyColor_None);
 	KeysNormalColor = new MHudRGBPreference("keys_color_normal", "Keys - Normal Color", 255, 255, 255);
 	KeysOverlapColor = new MHudRGBPreference("keys_color_overlap", "Keys - Overlap Color", 255, 0, 0);
@@ -89,7 +89,7 @@ void OnGameFrame_Element_Keys(int client, int target)
 	bool legacy = spaceMode == KeysSpaceMode_Legacy;
 	switch (KeysMouseDirection.GetInt(client))
 	{
-		case KeyMouseStyle_Disabled:
+		case KeysMouseStyle_Disabled:
 		{
 			ShowSyncHudText(client, HudSync, legacy ? "%s  %s  %s\n%s  %s  %s" : "%s%s%s\n%s%s%s",
 				GetKeyString(Char_Crouch, mode, spaceMode, !!(buttons & IN_DUCK)),
