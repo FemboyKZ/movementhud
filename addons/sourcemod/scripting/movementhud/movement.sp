@@ -271,6 +271,12 @@ static void TrackMovement(int client)
     if (!inAir)
     {
         ResetTakeoff(client);
+
+        // Falling out of noclip isn't a takeoff, so the energy counts from where it ended.
+        if (moveType == MOVETYPE_NOCLIP)
+        {
+            Movement_GetOrigin(client, gF_JumpStartOrigin[client]);
+        }
     }
     else
     {
