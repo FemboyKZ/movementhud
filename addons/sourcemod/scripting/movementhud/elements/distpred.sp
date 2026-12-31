@@ -85,28 +85,27 @@ public void GOKZ_JS_OnTakeoff(int client, int jumpType)
 	OnTakeoff_Release(client, jumpType);
 }
 
-// Jumpstats skips takeoffs out of water, off boosters, in changed gravity or with +left held.
-void OnUnreportedTakeoff_DistPred(int client)
+// For takeoffs jumpstats skips (replay bots, water, boosters, +left) or calls Other (a bhop onto another height) or Invalid.
+void OnTakeoff_DistPred(int client, bool bhop)
 {
-	if (gB_LadderTakeoff[client])
+	int jumpType = gI_DistPredJumpType[client];
+	if (IsTakeoffReported(client) && jumpType != JumpType_Other && jumpType != JumpType_Invalid)
 	{
-		gI_DistPredJumpType[client] = Movement_GetJumped(client) ? JumpType_Ladderhop : JumpType_LadderJump;
 		return;
 	}
 
-	bool bhop = Movement_GetTakeoffCmdNum(client) - Movement_GetLandingCmdNum(client) <= JS_MAX_BHOP_GROUND_TICKS;
-	gI_DistPredJumpType[client] = bhop ? JumpType_Bhop : JumpType_LongJump;
-}
-
-void OnBotTakeoff_DistPred(int client)
-{
-	if (!gB_LadderTakeoff[client])
+	if (gB_LadderTakeoff[client])
 	{
-		gI_DistPredJumpType[client] = JumpType_LongJump;
+		bool jumped = gB_GotBotInfo[client] ? JumpedRecently(client) : Movement_GetJumped(client);
+		gI_DistPredJumpType[client] = jumped ? JumpType_Ladderhop : JumpType_LadderJump;
+	}
+	else if (gB_DidJumpBug[client])
+	{
+		gI_DistPredJumpType[client] = JumpType_Jumpbug;
 	}
 	else
 	{
-		gI_DistPredJumpType[client] = JumpedRecently(client) ? JumpType_Ladderhop : JumpType_LadderJump;
+		gI_DistPredJumpType[client] = bhop ? JumpType_Bhop : JumpType_LongJump;
 	}
 }
 

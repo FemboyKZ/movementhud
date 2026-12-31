@@ -45,6 +45,7 @@ float gF_LandingEdge[MAXPLAYERS + 1];
 float gF_LandingTime[MAXPLAYERS + 1];
 
 static bool OldOnGround[MAXPLAYERS + 1];
+static int GroundCmds[MAXPLAYERS + 1];
 static MoveType OldMoveType[MAXPLAYERS + 1];
 static float OldOrigin[MAXPLAYERS + 1][3];
 
@@ -89,6 +90,7 @@ void OnClientPutInServer_Movement(int client)
 	gF_LandingTime[client] = 0.0;
 
 	OldOnGround[client] = false;
+	GroundCmds[client] = 0;
 	OldMoveType[client] = MOVETYPE_NONE;
 
 	gB_GotBotInfo[client] = false;
@@ -315,6 +317,7 @@ static void TrackMovement(int client)
 	gF_SpeedChange[client][SpeedChangeIndex[client]] = gF_CurrentSpeed[client] - gF_OldSpeed[client];
 
 	OldOnGround[client] = onGround;
+	GroundCmds[client] = onGround ? GroundCmds[client] + 1 : 0;
 	OldMoveType[client] = moveType;
 	Movement_GetOrigin(client, OldOrigin[client]);
 }
@@ -376,22 +379,15 @@ static void DoTakeoff(int client, bool didJump)
 	gB_LadderTakeoff[client] = OldMoveType[client] == MOVETYPE_LADDER;
 	gB_HasJumpFloor[client] = TraceFloorZ(client, gF_JumpStartOrigin[client], gF_JumpFloorZ[client]);
 
-	if (!gB_GotBotInfo[client] && !IsTakeoffReported(client))
-	{
-		OnUnreportedTakeoff_DistPred(client);
-	}
+	OnTakeoff_DistPred(client, GroundCmds[client] <= JS_MAX_BHOP_GROUND_TICKS);
 
 	gF_TakeoffEdge[client] = -1.0;
 	gI_TakeoffEdgeTicks[client] = -1;
-	if (gB_GotBotInfo[client])
-	{
-		OnBotTakeoff_DistPred(client);
-	}
-	else if (gB_LadderTakeoff[client])
+	if (gB_LadderTakeoff[client] && !gB_GotBotInfo[client])
 	{
 		gF_TakeoffEdge[client] = LadderEdge(client, gF_JumpStartOrigin[client]);
 	}
-	else if (didJump)
+	else if (didJump && !gB_GotBotInfo[client])
 	{
 		float velocity[3];
 		Movement_GetTakeoffVelocity(client, velocity);
