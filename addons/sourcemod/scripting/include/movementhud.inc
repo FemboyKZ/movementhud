@@ -86,6 +86,14 @@ forward void MHud_OnPreferenceDeleted(char id[MHUD_MAX_ID]);
  */
 forward void MHud_OnPreferenceValueSet(int client, char id[MHUD_MAX_ID], char value[MHUD_MAX_VALUE]);
 
+/**
+ * Called when a player leaves the ground or a ladder.
+ *
+ * @param client		Client index.
+ * @param didJump		True after a jump, false after a fall or off a ladder.
+ * @param didPerf		Whether the jump counts as a perfect bhop (by reference).
+ * @param takeoffSpeed	Takeoff speed to show (by reference).
+ */
 forward void MHud_Movement_OnTakeoff(int client, bool didJump, bool &didPerf, float &takeoffSpeed);
 
 /**
@@ -112,6 +120,15 @@ methodmap MHudPreference < Handle
 		}
 	}
 
+	/**
+	 * Finds a preference by its id.
+	 *
+	 * The handle stops working once the preference is deleted, also when its plugin only reloads.
+	 * After MHud_OnPreferenceDeleted, call this again when MHud_OnPreferenceCreated has the same id.
+	 *
+	 * @param id			Id of the preference.
+	 * @return				Preference handle, null if there is none with that id.
+	 */
 	public static native MHudPreference Find(char id[MHUD_MAX_ID]);
 
 	public static native MHudPreference Create(

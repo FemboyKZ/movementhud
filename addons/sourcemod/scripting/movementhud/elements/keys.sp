@@ -30,7 +30,7 @@ static const char KeysStyle[KeysMouseStyle_COUNT][] =
 	"Disabled",
 	"Style 1",
 	"Style 2"
-}
+};
 
 void OnPluginStart_Elements_Mode_Keys()
 {

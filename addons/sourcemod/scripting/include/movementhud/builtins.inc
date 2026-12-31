@@ -95,8 +95,7 @@ enum
 	Char_ArrLeft,
 	Char_ArrRight,
 	Char_COUNT
-}
-;
+};
 enum
 {
 	KeyMouseStyle_Disabled,

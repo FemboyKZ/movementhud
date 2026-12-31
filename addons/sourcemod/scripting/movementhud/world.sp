@@ -21,7 +21,7 @@ stock bool TraceFloorZ(int client, const float takeoffOrigin[3], float &floorZ)
 
 stock bool TraceFilterIgnorePlayer(int entity, int contentsMask, any data)
 {
-	return entity != view_as<int>(data) && (entity < 1 || entity > MaxClients);
+	return entity < 1 || entity > MaxClients;
 }
 
 stock float GetPlayerGravity(int client)

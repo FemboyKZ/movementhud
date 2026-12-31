@@ -114,13 +114,7 @@ public int Native_PreferenceGetId(Handle plugin, int numParams)
 	StringMap thisParam = GetNativeCell(1);
 
 	Preference preference;
-
-	bool found = GetPreferenceByThisParam(thisParam, preference);
-	if (!found)
-	{
-		ThrowNativeError(SP_ERROR_NATIVE, "Invalid preference");
-		return false;
-	}
+	GetExistingPreference(thisParam, preference);
 
 	int maxlength = GetNativeCell(3);
 
@@ -133,13 +127,7 @@ public int Native_PreferenceGetName(Handle plugin, int numParams)
 	StringMap thisParam = GetNativeCell(1);
 
 	Preference preference;
-
-	bool found = GetPreferenceByThisParam(thisParam, preference);
-	if (!found)
-	{
-		ThrowNativeError(SP_ERROR_NATIVE, "Invalid preference");
-		return false;
-	}
+	GetExistingPreference(thisParam, preference);
 
 	int maxlength = GetNativeCell(3);
 
@@ -153,13 +141,7 @@ public int Native_GetPreferenceValue(Handle plugin, int numParams)
 	int client = GetNativeCell(2);
 
 	Preference preference;
-
-	bool found = GetPreferenceByThisParam(thisParam, preference);
-	if (!found)
-	{
-		ThrowNativeError(SP_ERROR_NATIVE, "Invalid preference");
-		return false;
-	}
+	GetExistingPreference(thisParam, preference);
 
 	char value[MHUD_MAX_VALUE];
 	GetPreferenceValue(client, preference, value);
@@ -174,13 +156,7 @@ public int Native_SetPreferenceValue(Handle plugin, int numParams)
 	int client = GetNativeCell(2);
 
 	Preference preference;
-
-	bool found = GetPreferenceByThisParam(thisParam, preference);
-	if (!found)
-	{
-		ThrowNativeError(SP_ERROR_NATIVE, "Invalid preference");
-		return false;
-	}
+	GetExistingPreference(thisParam, preference);
 
 	char buffer[MHUD_MAX_VALUE];
 	GetNativeString(3, buffer, sizeof(buffer));
@@ -221,12 +197,17 @@ public any Native_PreferenceSetMetadataCell(Handle plugin, int numParams)
 	return thisParam;
 }
 
-static void GetOwnPreference(Handle plugin, StringMap thisParam, Preference preference)
+static void GetExistingPreference(StringMap thisParam, Preference preference)
 {
 	if (!GetPreferenceByThisParam(thisParam, preference))
 	{
 		ThrowNativeError(SP_ERROR_NATIVE, "Invalid preference");
 	}
+}
+
+static void GetOwnPreference(Handle plugin, StringMap thisParam, Preference preference)
+{
+	GetExistingPreference(thisParam, preference);
 	if (preference.OwningPlugin != plugin)
 	{
 		ThrowNativeError(SP_ERROR_NATIVE, "Preference \"%s\" belongs to another plugin", preference.Id);
