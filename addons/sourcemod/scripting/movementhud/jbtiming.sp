@@ -58,7 +58,7 @@ static void ResetJBAttempt(int client)
 void OnPlayerRunCmd_JBTiming(int client)
 {
 	JBCmd[client]++;
-	if (IsFakeClient(client) && gB_GotBotInfo[client])
+	if (gB_GotBotInfo[client])
 	{
 		return;
 	}
