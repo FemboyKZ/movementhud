@@ -18,11 +18,11 @@ public void OnAskPluginLoad2_Forwards()
 	OnDrawSpeed = new GlobalForward("MHud_OnDrawSpeed", ET_Ignore, Param_Cell, Param_Array, Param_Array);
 	OnDrawIndicators = new GlobalForward("MHud_OnDrawIndicators", ET_Ignore, Param_Cell, Param_Array, Param_Array);
 
-	OnPreferenceCreated = new GlobalForward("MHud_OnPreferenceCreated", ET_Single, Param_String);
-	OnPreferenceDeleted = new GlobalForward("MHud_OnPreferenceDeleted", ET_Single, Param_String);
+	OnPreferenceCreated = new GlobalForward("MHud_OnPreferenceCreated", ET_Ignore, Param_String);
+	OnPreferenceDeleted = new GlobalForward("MHud_OnPreferenceDeleted", ET_Ignore, Param_String);
 	OnPreferenceValueSet = new GlobalForward("MHud_OnPreferenceValueSet", ET_Ignore, Param_Cell, Param_String, Param_String);
 
-	OnMovementTakeoff = new GlobalForward("MHud_Movement_OnTakeoff", ET_Single, Param_Cell, Param_Cell, Param_CellByRef, Param_FloatByRef);
+	OnMovementTakeoff = new GlobalForward("MHud_Movement_OnTakeoff", ET_Ignore, Param_Cell, Param_Cell, Param_CellByRef, Param_FloatByRef);
 }
 
 void Call_OnReady()
