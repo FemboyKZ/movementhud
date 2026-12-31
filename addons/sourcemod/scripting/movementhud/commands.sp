@@ -142,7 +142,7 @@ public Action Command_Preference(int client, int args)
 
 	Preference preference;
 
-	bool found = GetPreferenceById(cmdName[8], preference);
+	bool found = GetPreferenceByCommand(cmdName[8], preference);
 	if (!found)
 	{
 		// Commands cannot be unregistered,
@@ -203,6 +203,26 @@ public Action Command_Preference(int client, int args)
 	PrintToConsole(client, "- %s cycle", cmdName);
 	PrintToConsole(client, "- %s reset", cmdName);
 	return Plugin_Handled;
+}
+
+// SourceMod ignores the case of a command's name.
+static bool GetPreferenceByCommand(const char[] id, Preference foundPreference)
+{
+	if (GetPreferenceById(id, foundPreference))
+	{
+		return true;
+	}
+
+	for (int i = 0; i < g_Preferences.Length; i++)
+	{
+		g_Preferences.GetArray(i, foundPreference);
+		if (StrEqual(foundPreference.Id, id, false))
+		{
+			return true;
+		}
+	}
+
+	return false;
 }
 
 static bool IsServerConsole(int client)
