@@ -1,4 +1,4 @@
-Handle g_IndicatorsHudSync;
+static Handle g_IndicatorsHudSync;
 
 #define INDICATORS_DECAY 0.5
 
