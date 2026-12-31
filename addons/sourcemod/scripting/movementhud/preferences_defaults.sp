@@ -1,10 +1,12 @@
 static KeyValues configKv;
+static bool configIsNew;
 
 static char configPath[] = "cfg/sourcemod/movementhud-defaults.cfg";
 
 void OnPluginStart_PreferencesDefaults()
 {
 	configKv = new KeyValues("MovementHUD-Defaults");
+	configIsNew = !FileExists(configPath);
 	configKv.ImportFromFile(configPath);
 }
 
@@ -19,10 +21,10 @@ bool GetPreferenceDefault(char id[MHUD_MAX_ID], char value[MHUD_MAX_VALUE])
 	return true;
 }
 
+// ImportFromFile returns true even after a syntax error, so rewriting an existing file could lose settings.
 void SetPreferenceDefault(Preference preference)
 {
-	bool exists = HasDefaultForPreferenceId(preference.Id);
-	if (exists)
+	if (!configIsNew || HasDefaultForPreferenceId(preference.Id))
 	{
 		return;
 	}
