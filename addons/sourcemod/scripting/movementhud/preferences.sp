@@ -1,18 +1,18 @@
 enum struct Preference
 {
-    char Id[MHUD_MAX_ID];
-    char Name[MHUD_MAX_NAME];
-    char DefaultValue[MHUD_MAX_VALUE];
+	char Id[MHUD_MAX_ID];
+	char Name[MHUD_MAX_NAME];
+	char DefaultValue[MHUD_MAX_VALUE];
 
-    Cookie Cookie;
-    Handle OwningPlugin;
+	Cookie Cookie;
+	Handle OwningPlugin;
 
-    StringMap Metadata;
-    StringMap ValueCache;
+	StringMap Metadata;
+	StringMap ValueCache;
 
-    Function InputHandler;
-    Function DisplayHandler;
-    Function GetNextHandler;
+	Function InputHandler;
+	Function DisplayHandler;
+	Function GetNextHandler;
 }
 
 ArrayList g_Preferences;
@@ -22,275 +22,275 @@ StringMap g_PreferenceMap;
 
 void OnPluginStart_Preferences()
 {
-    g_Preferences = new ArrayList(sizeof(Preference));
-    g_PreferenceMap = new StringMap();
+	g_Preferences = new ArrayList(sizeof(Preference));
+	g_PreferenceMap = new StringMap();
 }
 
 void OnClientPutInServer_Preferences(int client)
 {
-    InvalidatePreferencesValueCache(client);
+	InvalidatePreferencesValueCache(client);
 }
 
 void OnClientCookiesCached_Preferences(int client)
 {
-    InvalidatePreferencesValueCache(client);
+	InvalidatePreferencesValueCache(client);
 }
 
 // =====[ PUBLIC ]=====
 
 int DisposePreferencesForPlugin(Handle plugin)
 {
-    int disposedCount = 0;
+	int disposedCount = 0;
 
-    for (int i = g_Preferences.Length - 1; i >= 0; i--)
-    {
-        Preference preference;
-        g_Preferences.GetArray(i, preference);
+	for (int i = g_Preferences.Length - 1; i >= 0; i--)
+	{
+		Preference preference;
+		g_Preferences.GetArray(i, preference);
 
-        if (preference.OwningPlugin != plugin)
-        {
-            continue;
-        }
+		if (preference.OwningPlugin != plugin)
+		{
+			continue;
+		}
 
-        delete preference.Cookie;
-        delete preference.Metadata;
-        delete preference.ValueCache;
+		delete preference.Cookie;
+		delete preference.Metadata;
+		delete preference.ValueCache;
 
-        g_Preferences.Erase(i);
-        g_PreferenceMap.Remove(preference.Id);
+		g_Preferences.Erase(i);
+		g_PreferenceMap.Remove(preference.Id);
 
-        Call_OnPreferenceDeleted(preference.Id);
+		Call_OnPreferenceDeleted(preference.Id);
 
-        disposedCount++;
-    }
+		disposedCount++;
+	}
 
-    return disposedCount;
+	return disposedCount;
 }
 
 Handle CreatePreferenceThisParam(const char id[MHUD_MAX_ID], Handle plugin)
 {
-    Preference preference;
-    GetPreferenceById(id, preference);
+	Preference preference;
+	GetPreferenceById(id, preference);
 
-    StringMap thisParam = new StringMap();
-    thisParam.SetString("id", id);
-    thisParam.SetValue("valueCache", preference.ValueCache);
+	StringMap thisParam = new StringMap();
+	thisParam.SetString("id", id);
+	thisParam.SetValue("valueCache", preference.ValueCache);
 
-    Handle cloned = CloneHandle(thisParam, plugin);
+	Handle cloned = CloneHandle(thisParam, plugin);
 
-    delete thisParam;
-    return cloned;
+	delete thisParam;
+	return cloned;
 }
 
 void RegisterPreference(
-    char id[MHUD_MAX_ID],
-    char name[MHUD_MAX_NAME],
-    char defaultValue[MHUD_MAX_VALUE],
-    Handle callingPlugin
+	char id[MHUD_MAX_ID],
+	char name[MHUD_MAX_NAME],
+	char defaultValue[MHUD_MAX_VALUE],
+	Handle callingPlugin
 ) {
-    char cookieId[30];
-    Format(cookieId, sizeof(cookieId), "mhud3_%s", id);
+	char cookieId[30];
+	Format(cookieId, sizeof(cookieId), "mhud3_%s", id);
 
-    Cookie cookie = new Cookie(cookieId, "MovementHUD preference", CookieAccess_Private);
+	Cookie cookie = new Cookie(cookieId, "MovementHUD preference", CookieAccess_Private);
 
-    GetPreferenceDefault(id, defaultValue);
+	GetPreferenceDefault(id, defaultValue);
 
-    Preference preference;
-    preference.Id = id;
-    preference.Name = name;
-    preference.Metadata = new StringMap();
-    preference.ValueCache = new StringMap();
-    preference.DefaultValue = defaultValue;
-    preference.Cookie = cookie;
-    preference.OwningPlugin = callingPlugin;
+	Preference preference;
+	preference.Id = id;
+	preference.Name = name;
+	preference.Metadata = new StringMap();
+	preference.ValueCache = new StringMap();
+	preference.DefaultValue = defaultValue;
+	preference.Cookie = cookie;
+	preference.OwningPlugin = callingPlugin;
 
-    g_Preferences.PushArray(preference);
-    g_PreferenceMap.SetArray(id, preference, sizeof(preference));
+	g_Preferences.PushArray(preference);
+	g_PreferenceMap.SetArray(id, preference, sizeof(preference));
 
-    SetPreferenceDefault(preference);
-    HookPreferenceCommand(preference);
+	SetPreferenceDefault(preference);
+	HookPreferenceCommand(preference);
 
-    Call_OnPreferenceCreated(preference.Id);
+	Call_OnPreferenceCreated(preference.Id);
 }
 
 bool HasPreference(const char[] id)
 {
-    Preference preference;
-    return GetPreferenceById(id, preference);
+	Preference preference;
+	return GetPreferenceById(id, preference);
 }
 
 bool GetPreferenceById(const char[] id, Preference foundPreference)
 {
-    return g_PreferenceMap.GetArray(id, foundPreference, sizeof(foundPreference));
+	return g_PreferenceMap.GetArray(id, foundPreference, sizeof(foundPreference));
 }
 
 bool GetPreferenceByThisParam(StringMap thisParam, Preference foundPreference)
 {
-    char id[MHUD_MAX_ID];
-    thisParam.GetString("id", id, sizeof(id));
+	char id[MHUD_MAX_ID];
+	thisParam.GetString("id", id, sizeof(id));
 
-    return GetPreferenceById(id, foundPreference);
+	return GetPreferenceById(id, foundPreference);
 }
 
 void GetPreferenceValue(int client, Preference preference, char buffer[MHUD_MAX_VALUE])
 {
-    char value[MHUD_MAX_VALUE];
-    preference.Cookie.Get(client, value, sizeof(value));
+	char value[MHUD_MAX_VALUE];
+	preference.Cookie.Get(client, value, sizeof(value));
 
-    if (!StrEqual(value, ""))
-    {
-        buffer = value;
-    }
-    // The default comes from a file edited by hand.
-    else if (!Call_InputHandler(client, preference, preference.DefaultValue, buffer))
-    {
-        buffer = preference.DefaultValue;
-    }
+	if (!StrEqual(value, ""))
+	{
+		buffer = value;
+	}
+	// The default comes from a file edited by hand.
+	else if (!Call_InputHandler(client, preference, preference.DefaultValue, buffer))
+	{
+		buffer = preference.DefaultValue;
+	}
 
-    SetPreferenceValueCache(client, preference, buffer);
+	SetPreferenceValueCache(client, preference, buffer);
 }
 
 void GetPreferenceFormat(bool stripColors, Preference preference, char[] buffer, int maxlength)
 {
-    bool exists = preference.Metadata.GetString("format", buffer, maxlength);
-    if (!exists)
-    {
-        Format(buffer, maxlength, "<\x03value\x01>");
-    }
+	bool exists = preference.Metadata.GetString("format", buffer, maxlength);
+	if (!exists)
+	{
+		Format(buffer, maxlength, "<\x03value\x01>");
+	}
 
-    if (stripColors)
-    {
-        StripColorBytes(buffer, maxlength);
-    }
+	if (stripColors)
+	{
+		StripColorBytes(buffer, maxlength);
+	}
 }
 
 bool SetPreferenceValue(int client, Preference preference, char[] value)
 {
-    char buffer[MHUD_MAX_VALUE];
+	char buffer[MHUD_MAX_VALUE];
 
-    bool hasCapability = Call_InputHandler(client, preference, value, buffer);
-    if (!hasCapability)
-    {
-        return false;
-    }
+	bool hasCapability = Call_InputHandler(client, preference, value, buffer);
+	if (!hasCapability)
+	{
+		return false;
+	}
 
-    preference.Cookie.Set(client, buffer);
+	preference.Cookie.Set(client, buffer);
 
-    SetPreferenceValueCache(client, preference, buffer);
+	SetPreferenceValueCache(client, preference, buffer);
 
-    Call_OnPreferenceValueSet(client, preference.Id, buffer);
-    return true;
+	Call_OnPreferenceValueSet(client, preference.Id, buffer);
+	return true;
 }
 
 bool SavePreference(Preference newPreference)
 {
-    int indexInArr = -1;
-    for (int i = 0; i < g_Preferences.Length; i++)
-    {
-        Preference preference;
-        g_Preferences.GetArray(i, preference);
+	int indexInArr = -1;
+	for (int i = 0; i < g_Preferences.Length; i++)
+	{
+		Preference preference;
+		g_Preferences.GetArray(i, preference);
 
-        if (StrEqual(preference.Id, newPreference.Id))
-        {
-            indexInArr = i;
-            break;
-        }
-    }
+		if (StrEqual(preference.Id, newPreference.Id))
+		{
+			indexInArr = i;
+			break;
+		}
+	}
 
-    if (indexInArr == -1)
-    {
-        return false;
-    }
+	if (indexInArr == -1)
+	{
+		return false;
+	}
 
-    g_Preferences.SetArray(indexInArr, newPreference);
-    g_PreferenceMap.SetArray(newPreference.Id, newPreference, sizeof(newPreference));
-    return true;
+	g_Preferences.SetArray(indexInArr, newPreference);
+	g_PreferenceMap.SetArray(newPreference.Id, newPreference, sizeof(newPreference));
+	return true;
 }
 
 void PrintChangeMessage(int client, Preference preference)
 {
-    char value[MHUD_MAX_VALUE];
-    GetPreferenceValue(client, preference, value);
+	char value[MHUD_MAX_VALUE];
+	GetPreferenceValue(client, preference, value);
 
-    char display[128];
-    Call_DisplayHandler(client, preference, display, sizeof(display));
+	char display[128];
+	Call_DisplayHandler(client, preference, display, sizeof(display));
 
-    MHud_PrintToChat(client, "\x05%s\x01 has been set to: \x03%s\x01 (\x0C%s\x01)", preference.Name, value, display);
+	MHud_PrintToChat(client, "\x05%s\x01 has been set to: \x03%s\x01 (\x0C%s\x01)", preference.Name, value, display);
 }
 
 bool Call_InputHandler(int client, Preference preference, char[] input, char buffer[MHUD_MAX_VALUE])
 {
-    if (preference.InputHandler == INVALID_FUNCTION)
-    {
-        return false;
-    }
+	if (preference.InputHandler == INVALID_FUNCTION)
+	{
+		return false;
+	}
 
-    bool result = false;
-    Call_StartFunction(preference.OwningPlugin, preference.InputHandler);
-    Call_PushCell(client);
-    Call_PushString(input);
-    Call_PushStringEx(buffer, sizeof(buffer), SM_PARAM_STRING_COPY, SM_PARAM_COPYBACK);
-    Call_PushCell(preference.Metadata);
-    Call_Finish(result);
+	bool result = false;
+	Call_StartFunction(preference.OwningPlugin, preference.InputHandler);
+	Call_PushCell(client);
+	Call_PushString(input);
+	Call_PushStringEx(buffer, sizeof(buffer), SM_PARAM_STRING_COPY, SM_PARAM_COPYBACK);
+	Call_PushCell(preference.Metadata);
+	Call_Finish(result);
 
-    return result;
+	return result;
 }
 
 bool Call_DisplayHandler(int client, Preference preference, char[] value, int maxlength)
 {
-    if (preference.DisplayHandler == INVALID_FUNCTION)
-    {
-        return false;
-    }
+	if (preference.DisplayHandler == INVALID_FUNCTION)
+	{
+		return false;
+	}
 
-    bool result = false;
-    Call_StartFunction(preference.OwningPlugin, preference.DisplayHandler);
-    Call_PushCell(client);
-    Call_PushStringEx(value, maxlength, SM_PARAM_STRING_COPY, SM_PARAM_COPYBACK);
-    Call_PushCell(maxlength);
-    Call_PushCell(preference.Metadata);
-    Call_Finish(result);
+	bool result = false;
+	Call_StartFunction(preference.OwningPlugin, preference.DisplayHandler);
+	Call_PushCell(client);
+	Call_PushStringEx(value, maxlength, SM_PARAM_STRING_COPY, SM_PARAM_COPYBACK);
+	Call_PushCell(maxlength);
+	Call_PushCell(preference.Metadata);
+	Call_Finish(result);
 
-    return result;
+	return result;
 }
 
 bool Call_GetNextHandler(int client, Preference preference, char buffer[MHUD_MAX_VALUE])
 {
-    if (preference.GetNextHandler == INVALID_FUNCTION)
-    {
-        return false;
-    }
+	if (preference.GetNextHandler == INVALID_FUNCTION)
+	{
+		return false;
+	}
 
-    bool result = false;
-    Call_StartFunction(preference.OwningPlugin, preference.GetNextHandler);
-    Call_PushCell(client);
-    Call_PushStringEx(buffer, sizeof(buffer), SM_PARAM_STRING_COPY, SM_PARAM_COPYBACK);
-    Call_PushCell(preference.Metadata);
-    Call_Finish(result);
+	bool result = false;
+	Call_StartFunction(preference.OwningPlugin, preference.GetNextHandler);
+	Call_PushCell(client);
+	Call_PushStringEx(buffer, sizeof(buffer), SM_PARAM_STRING_COPY, SM_PARAM_COPYBACK);
+	Call_PushCell(preference.Metadata);
+	Call_Finish(result);
 
-    return result;
+	return result;
 }
 
 // =====[ HELPERS ]=====
 
 static void SetPreferenceValueCache(int client, Preference preference, char value[MHUD_MAX_VALUE])
 {
-    char szClientIdx[12];
-    IntToString(client, szClientIdx, sizeof(szClientIdx));
+	char szClientIdx[12];
+	IntToString(client, szClientIdx, sizeof(szClientIdx));
 
-    preference.ValueCache.SetString(szClientIdx, value);
+	preference.ValueCache.SetString(szClientIdx, value);
 }
 
 static void InvalidatePreferencesValueCache(int client)
 {
-    char szClientIdx[12];
-    IntToString(client, szClientIdx, sizeof(szClientIdx));
+	char szClientIdx[12];
+	IntToString(client, szClientIdx, sizeof(szClientIdx));
 
-    for (int i = 0; i < g_Preferences.Length; i++)
-    {
-        Preference preference;
-        g_Preferences.GetArray(i, preference);
+	for (int i = 0; i < g_Preferences.Length; i++)
+	{
+		Preference preference;
+		g_Preferences.GetArray(i, preference);
 
-        preference.ValueCache.Remove(szClientIdx);
-    }
+		preference.ValueCache.Remove(szClientIdx);
+	}
 }

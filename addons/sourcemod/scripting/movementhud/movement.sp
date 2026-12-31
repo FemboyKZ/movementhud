@@ -65,244 +65,244 @@ static int SurfaceFrictionOffset;
 
 void OnPluginStart_Movement()
 {
-    GameData gameData = new GameData("movementhud.games");
-    SurfaceFrictionOffset = FindSendPropInfo("CBasePlayer", "m_ubEFNoInterpParity") - gameData.GetOffset("CBasePlayer::m_surfaceFriction");
-    delete gameData;
+	GameData gameData = new GameData("movementhud.games");
+	SurfaceFrictionOffset = FindSendPropInfo("CBasePlayer", "m_ubEFNoInterpParity") - gameData.GetOffset("CBasePlayer::m_surfaceFriction");
+	delete gameData;
 }
 
 void OnPlayerRunCmd_TrackMovement(int client)
 {
-    // A replay bot's own velocity isn't the replay's.
-    gF_OldSpeed[client] = gB_GotBotInfo[client] ? gF_CurrentSpeed[client] : Movement_GetSpeed(client);
+	// A replay bot's own velocity isn't the replay's.
+	gF_OldSpeed[client] = gB_GotBotInfo[client] ? gF_CurrentSpeed[client] : Movement_GetSpeed(client);
 }
 
 void OnClientPutInServer_Movement(int client)
 {
-    ResetTakeoff(client);
+	ResetTakeoff(client);
 
-    gI_MouseX[client] = 0;
-    gI_Buttons[client] = 0;
-    gF_CurrentSpeed[client] = 0.0;
-    gF_LastJumpInput[client] = 0.0;
+	gI_MouseX[client] = 0;
+	gI_Buttons[client] = 0;
+	gF_CurrentSpeed[client] = 0.0;
+	gF_LastJumpInput[client] = 0.0;
 
-    gF_JumpStartOrigin[client] = view_as<float>({0.0, 0.0, 0.0});
-    gF_TakeoffEdge[client] = -1.0;
-    gF_LandingEdge[client] = -1.0;
-    gF_LandingTime[client] = 0.0;
+	gF_JumpStartOrigin[client] = view_as<float>({0.0, 0.0, 0.0});
+	gF_TakeoffEdge[client] = -1.0;
+	gF_LandingEdge[client] = -1.0;
+	gF_LandingTime[client] = 0.0;
 
-    OldOnGround[client] = false;
-    OldMoveType[client] = MOVETYPE_NONE;
+	OldOnGround[client] = false;
+	OldMoveType[client] = MOVETYPE_NONE;
 
-    gB_GotBotInfo[client] = false;
-    gB_DidEdgeBug[client] = false;
-    gB_DidPixelSurf[client] = false;
-    gB_DidTextureBug[client] = false;
-    gB_DidHeadBounce[client] = false;
-    gF_LastEdgeBugTime[client] = 0.0;
-    gF_LastTextureBugTime[client] = 0.0;
-    gF_LastHeadBounceTime[client] = 0.0;
+	gB_GotBotInfo[client] = false;
+	gB_DidEdgeBug[client] = false;
+	gB_DidPixelSurf[client] = false;
+	gB_DidTextureBug[client] = false;
+	gB_DidHeadBounce[client] = false;
+	gF_LastEdgeBugTime[client] = 0.0;
+	gF_LastTextureBugTime[client] = 0.0;
+	gF_LastHeadBounceTime[client] = 0.0;
 }
 
 void OnPlayerRunCmdPost_Movement(int client, int buttons, const int mouse[2])
 {
-    gI_MouseX[client] = mouse[0];
+	gI_MouseX[client] = mouse[0];
 
-    if (IsFakeClient(client) && gB_GOKZReplays)
-    {
-        // Bots without a replay get an empty info.
-        GOKZ_RP_GetPlaybackInfo(client, gH_BotInfo[client]);
-        gB_GotBotInfo[client] = gH_BotInfo[client].ID == client;
-    }
+	if (IsFakeClient(client) && gB_GOKZReplays)
+	{
+		// Bots without a replay get an empty info.
+		GOKZ_RP_GetPlaybackInfo(client, gH_BotInfo[client]);
+		gB_GotBotInfo[client] = gH_BotInfo[client].ID == client;
+	}
 
-    if (gB_GotBotInfo[client])
-    {
-        gF_CurrentSpeed[client] = gH_BotInfo[client].Speed;
-        gI_Buttons[client] = gH_BotInfo[client].Buttons;
-        
-        if (gH_BotInfo[client].Jumped || (gH_BotInfo[client].Buttons & IN_JUMP && gH_BotInfo[client].IsTakeoff))
-        {
-            gB_DidJump[client] = true;
-        }
-    }
-    else
-    {
-        gF_CurrentSpeed[client] = Movement_GetSpeed(client);
-        gI_Buttons[client] = buttons;
-    }
+	if (gB_GotBotInfo[client])
+	{
+		gF_CurrentSpeed[client] = gH_BotInfo[client].Speed;
+		gI_Buttons[client] = gH_BotInfo[client].Buttons;
 
-    // A released duck never gets the in-air 9u lift: a minijump.
-    if (gB_PendingDuckJump[client])
-    {
-        gB_PendingDuckJump[client] = false;
-        gB_DidMiniJump[client] = !(gI_Buttons[client] & IN_DUCK);
-    }
-    TrackMovement(client);
+		if (gH_BotInfo[client].Jumped || (gH_BotInfo[client].Buttons & IN_JUMP && gH_BotInfo[client].IsTakeoff))
+		{
+			gB_DidJump[client] = true;
+		}
+	}
+	else
+	{
+		gF_CurrentSpeed[client] = Movement_GetSpeed(client);
+		gI_Buttons[client] = buttons;
+	}
+
+	// A released duck never gets the in-air 9u lift: a minijump.
+	if (gB_PendingDuckJump[client])
+	{
+		gB_PendingDuckJump[client] = false;
+		gB_DidMiniJump[client] = !(gI_Buttons[client] & IN_DUCK);
+	}
+	TrackMovement(client);
 }
 
 bool JumpedRecently(int client)
 {
-    return (GetEngineTime() - gF_LastJumpInput[client]) <= 0.10;
+	return (GetEngineTime() - gF_LastJumpInput[client]) <= 0.10;
 }
 
 // The engine cuts air acceleration to a quarter while rising slowly, which only vanilla's low sv_airaccelerate makes matter.
 bool IsDeadStrafing(int client)
 {
-    return GetEntityMoveType(client) == MOVETYPE_WALK
-        && !IsOnGround(client)
-        && GetEntDataFloat(client, SurfaceFrictionOffset) == 0.25
-        && GOKZ_GetCoreOption(client, Option_Mode) == Mode_Vanilla;
+	return GetEntityMoveType(client) == MOVETYPE_WALK
+		&& !IsOnGround(client)
+		&& GetEntDataFloat(client, SurfaceFrictionOffset) == 0.25
+		&& GOKZ_GetCoreOption(client, Option_Mode) == Mode_Vanilla;
 }
 
 // =====[ PRIVATE ]=====
 
 public Action Movement_OnJumpPre(int client, float origin[3], float velocity[3])
 {
-    gF_JumpStamina[client] = GetEntPropFloat(client, Prop_Send, "m_flStamina");
-    return Plugin_Continue;
+	gF_JumpStamina[client] = GetEntPropFloat(client, Prop_Send, "m_flStamina");
+	return Plugin_Continue;
 }
 
 public void Movement_OnPlayerJump(int client, bool jumpbug)
 {
-    gB_DidJump[client] = true;
-    // MovementAPI 2.5.0 passes jumpbug as true on every jump.
-    gB_DidJumpBug[client] = Movement_GetJumpbugged(client);
-    OnPlayerJump_LadderGlide(client);
+	gB_DidJump[client] = true;
+	// MovementAPI 2.5.0 passes jumpbug as true on every jump.
+	gB_DidJumpBug[client] = Movement_GetJumpbugged(client);
+	OnPlayerJump_LadderGlide(client);
 }
 
 public void Movement_OnStopTouchGround(int client, bool jumped, bool ladderJump, bool jumpbug)
 {
-    if (jumpbug)
-    {
-        ResetTakeoff(client);
-        gB_DidJump[client] = true;
-        gB_DidJumpBug[client] = true;
-    }
-    gB_HasJumpStamina[client] = jumped;
+	if (jumpbug)
+	{
+		ResetTakeoff(client);
+		gB_DidJump[client] = true;
+		gB_DidJumpBug[client] = true;
+	}
+	gB_HasJumpStamina[client] = jumped;
 }
 
 public Action Movement_OnTryPlayerMovePost(int client, float origin[3], float velocity[3])
 {
-    if (gB_Sliding[client] || IsOnGround(client))
-    {
-        return Plugin_Continue;
-    }
+	if (gB_Sliding[client] || IsOnGround(client))
+	{
+		return Plugin_Continue;
+	}
 
-    for (int i = 0; i < Movement_GetCollisionCount(client); i++)
-    {
-        float normal[3];
-        Movement_GetCollisionNormal(client, i, normal);
-        // Not walls or ceilings.
-        if (normal[2] > 0.01 && normal[2] < 0.7)
-        {
-            gB_Sliding[client] = true;
-        }
-    }
-    return Plugin_Continue;
+	for (int i = 0; i < Movement_GetCollisionCount(client); i++)
+	{
+		float normal[3];
+		Movement_GetCollisionNormal(client, i, normal);
+		// Not walls or ceilings.
+		if (normal[2] > 0.01 && normal[2] < 0.7)
+		{
+			gB_Sliding[client] = true;
+		}
+	}
+	return Plugin_Continue;
 }
 
 public void Movement_OnPlayerEdgebug(int client, float origin[3], float velocity[3])
 {
-    gB_DidEdgeBug[client] = true;
-    gF_LastEdgeBugTime[client] = GetEngineTime();
+	gB_DidEdgeBug[client] = true;
+	gF_LastEdgeBugTime[client] = GetEngineTime();
 }
 
 public void Movement_OnPlayerPixelsurf(int client, float origin[3], float velocity[3])
 {
-    gB_DidEdgeBug[client] = false;
-    gF_LastEdgeBugTime[client] = 0.0;
-    gB_DidPixelSurf[client] = true;
+	gB_DidEdgeBug[client] = false;
+	gF_LastEdgeBugTime[client] = 0.0;
+	gB_DidPixelSurf[client] = true;
 }
 
 public void Movement_OnPlayerTexturebug(int client, float origin[3], float velocity[3])
 {
-    gB_DidEdgeBug[client] = false;
-    gF_LastEdgeBugTime[client] = 0.0;
-    gB_DidTextureBug[client] = true;
-    gF_LastTextureBugTime[client] = GetEngineTime();
+	gB_DidEdgeBug[client] = false;
+	gF_LastEdgeBugTime[client] = 0.0;
+	gB_DidTextureBug[client] = true;
+	gF_LastTextureBugTime[client] = GetEngineTime();
 }
 
 public void Movement_OnPlayerHeadbounce(int client, float origin[3], float velocity[3])
 {
-    gB_DidHeadBounce[client] = true;
-    gF_LastHeadBounceTime[client] = GetEngineTime();
+	gB_DidHeadBounce[client] = true;
+	gF_LastHeadBounceTime[client] = GetEngineTime();
 }
 
 public void GOKZ_OnTeleport(int client)
 {
-    // Replay bots are teleported every tick.
-    if (!gB_GotBotInfo[client])
-    {
-        ResetTakeoff(client);
-        Movement_GetOrigin(client, gF_JumpStartOrigin[client]);
-    }
+	// Replay bots are teleported every tick.
+	if (!gB_GotBotInfo[client])
+	{
+		ResetTakeoff(client);
+		Movement_GetOrigin(client, gF_JumpStartOrigin[client]);
+	}
 }
 
 static void TrackMovement(int client)
 {
-    if (IsJumping(client))
-    {
-        gF_LastJumpInput[client] = GetEngineTime();
-    }
+	if (IsJumping(client))
+	{
+		gF_LastJumpInput[client] = GetEngineTime();
+	}
 
-    MoveType moveType = GetEntityMoveType(client);
-    bool onGround = gB_GotBotInfo[client] ? gH_BotInfo[client].OnGround : IsOnGround(client);
+	MoveType moveType = GetEntityMoveType(client);
+	bool onGround = gB_GotBotInfo[client] ? gH_BotInfo[client].OnGround : IsOnGround(client);
 
-    if (moveType != MOVETYPE_WALK)
-    {
-        // Can't airstrafe without the right movetype.
-        gB_FirstTickGain[client] = false;
-        gB_PendingFirstTickGain[client] = false;
-    }
-    else if (gB_PendingFirstTickGain[client] && !onGround)
-    {
-        gB_FirstTickGain[client] = gF_CurrentSpeed[client] > gF_OldSpeed[client];
-        gB_PendingFirstTickGain[client] = false;
-    }
+	if (moveType != MOVETYPE_WALK)
+	{
+		// Can't airstrafe without the right movetype.
+		gB_FirstTickGain[client] = false;
+		gB_PendingFirstTickGain[client] = false;
+	}
+	else if (gB_PendingFirstTickGain[client] && !onGround)
+	{
+		gB_FirstTickGain[client] = gF_CurrentSpeed[client] > gF_OldSpeed[client];
+		gB_PendingFirstTickGain[client] = false;
+	}
 
-    // Old-format replay bots noclip through their jumps.
-    bool inAir = !onGround && (moveType == MOVETYPE_WALK || (moveType == MOVETYPE_NOCLIP && gB_GotBotInfo[client]));
+	// Old-format replay bots noclip through their jumps.
+	bool inAir = !onGround && (moveType == MOVETYPE_WALK || (moveType == MOVETYPE_NOCLIP && gB_GotBotInfo[client]));
 
-    if (onGround && !OldOnGround[client] && gB_DidTakeoff[client] && !gB_GotBotInfo[client])
-    {
-        DoLanding(client);
-    }
+	if (onGround && !OldOnGround[client] && gB_DidTakeoff[client] && !gB_GotBotInfo[client])
+	{
+		DoLanding(client);
+	}
 
-    // Grabbing a ladder is a landing, so jump state resets like it does on ground.
-    if (!inAir)
-    {
-        ResetTakeoff(client);
+	// Grabbing a ladder is a landing, so jump state resets like it does on ground.
+	if (!inAir)
+	{
+		ResetTakeoff(client);
 
-        // Falling out of noclip isn't a takeoff, so the energy counts from where it ended.
-        if (moveType == MOVETYPE_NOCLIP)
-        {
-            Movement_GetOrigin(client, gF_JumpStartOrigin[client]);
-        }
-    }
-    else
-    {
-        // Just left a ladder.
-        if (moveType != OldMoveType[client]
-            && OldMoveType[client] == MOVETYPE_LADDER)
-        {
-            DoTakeoff(client, false);
-            // Ladderjump is also a jump.
-            gB_DidJump[client] = true;
-        }
+		// Falling out of noclip isn't a takeoff, so the energy counts from where it ended.
+		if (moveType == MOVETYPE_NOCLIP)
+		{
+			Movement_GetOrigin(client, gF_JumpStartOrigin[client]);
+		}
+	}
+	else
+	{
+		// Just left a ladder.
+		if (moveType != OldMoveType[client]
+			&& OldMoveType[client] == MOVETYPE_LADDER)
+		{
+			DoTakeoff(client, false);
+			// Ladderjump is also a jump.
+			gB_DidJump[client] = true;
+		}
 
-        // Jumped or fell off a ledge, probably.
-        // Not in MovementAPI's jumpbug forward, mode plugins may set the perf after us.
-        if (OldOnGround[client] || gB_DidJumpBug[client])
-        {
-            DoTakeoff(client, gB_DidJump[client]);
-        }
-    }
+		// Jumped or fell off a ledge, probably.
+		// Not in MovementAPI's jumpbug forward, mode plugins may set the perf after us.
+		if (OldOnGround[client] || gB_DidJumpBug[client])
+		{
+			DoTakeoff(client, gB_DidJump[client]);
+		}
+	}
 
-    SpeedChangeIndex[client] = (SpeedChangeIndex[client] + 1) % MAX_TRACKED_TICKS;
-    gF_SpeedChange[client][SpeedChangeIndex[client]] = gF_CurrentSpeed[client] - gF_OldSpeed[client];
+	SpeedChangeIndex[client] = (SpeedChangeIndex[client] + 1) % MAX_TRACKED_TICKS;
+	gF_SpeedChange[client][SpeedChangeIndex[client]] = gF_CurrentSpeed[client] - gF_OldSpeed[client];
 
-    OldOnGround[client] = onGround;
-    OldMoveType[client] = moveType;
-    Movement_GetOrigin(client, OldOrigin[client]);
+	OldOnGround[client] = onGround;
+	OldMoveType[client] = moveType;
+	Movement_GetOrigin(client, OldOrigin[client]);
 }
 
 static bool IsJumping(int client)
@@ -317,88 +317,88 @@ static bool IsOnGround(int client)
 
 static void ResetTakeoff(int client)
 {
-    gB_DidTakeoff[client] = false;
-    gF_TakeoffSpeed[client] = 0.0;
-    gB_HasJumpFloor[client] = false;
-    gB_LadderTakeoff[client] = false;
-    gB_HasJumpStamina[client] = false;
-    gB_ShowRelease[client] = false;
-    gB_Sliding[client] = false;
+	gB_DidTakeoff[client] = false;
+	gF_TakeoffSpeed[client] = 0.0;
+	gB_HasJumpFloor[client] = false;
+	gB_LadderTakeoff[client] = false;
+	gB_HasJumpStamina[client] = false;
+	gB_ShowRelease[client] = false;
+	gB_Sliding[client] = false;
 
-    gB_DidJump[client] = false;
-    gB_DidPerf[client] = false;
-    gB_DidJumpBug[client] = false;
-    gB_DidCrouchJump[client] = false;
-    gB_DidMiniJump[client] = false;
-    gB_PendingDuckJump[client] = false;
-    gB_DidEdgeBug[client] = false;
-    gB_DidPixelSurf[client] = false;
-    gB_DidTextureBug[client] = false;
-    gB_DidHeadBounce[client] = false;
-    gB_FirstTickGain[client] = false;
-    gB_PendingFirstTickGain[client] = false;
+	gB_DidJump[client] = false;
+	gB_DidPerf[client] = false;
+	gB_DidJumpBug[client] = false;
+	gB_DidCrouchJump[client] = false;
+	gB_DidMiniJump[client] = false;
+	gB_PendingDuckJump[client] = false;
+	gB_DidEdgeBug[client] = false;
+	gB_DidPixelSurf[client] = false;
+	gB_DidTextureBug[client] = false;
+	gB_DidHeadBounce[client] = false;
+	gB_FirstTickGain[client] = false;
+	gB_PendingFirstTickGain[client] = false;
 }
 
 static void DoTakeoff(int client, bool didJump)
 {
-    // Guard against duplicate takeoff dispatch within the same airtime
-    if (gB_DidTakeoff[client])
-    {
-        return;
-    }
+	// Guard against duplicate takeoff dispatch within the same airtime
+	if (gB_DidTakeoff[client])
+	{
+		return;
+	}
 
-    bool didPerf = gB_GotBotInfo[client] ? gH_BotInfo[client].HitPerf : GOKZ_GetHitPerf(client);
-    float takeoffSpeed = gB_GotBotInfo[client] ? gH_BotInfo[client].TakeoffSpeed : Movement_GetTakeoffSpeed(client);
+	bool didPerf = gB_GotBotInfo[client] ? gH_BotInfo[client].HitPerf : GOKZ_GetHitPerf(client);
+	float takeoffSpeed = gB_GotBotInfo[client] ? gH_BotInfo[client].TakeoffSpeed : Movement_GetTakeoffSpeed(client);
 
-    Call_OnMovementTakeoff(client, didJump, didPerf, takeoffSpeed);
+	Call_OnMovementTakeoff(client, didJump, didPerf, takeoffSpeed);
 
-    gB_DidPerf[client] = didPerf;
-    gB_DidTakeoff[client] = gB_GotBotInfo[client] ? gH_BotInfo[client].IsTakeoff : true;
-    gF_TakeoffSpeed[client] = takeoffSpeed;
+	gB_DidPerf[client] = didPerf;
+	gB_DidTakeoff[client] = gB_GotBotInfo[client] ? gH_BotInfo[client].IsTakeoff : true;
+	gF_TakeoffSpeed[client] = takeoffSpeed;
 
-    // Replay bots are teleported every tick, so MovementAPI's takeoff origin isn't theirs.
-    if (gB_GotBotInfo[client])
-    {
-        gF_JumpStartOrigin[client] = OldOrigin[client];
-    }
-    else
-    {
-        Movement_GetTakeoffOrigin(client, gF_JumpStartOrigin[client]);
-    }
-    gB_LadderTakeoff[client] = OldMoveType[client] == MOVETYPE_LADDER;
-    gB_HasJumpFloor[client] = TraceFloorZ(client, gF_JumpStartOrigin[client], gF_JumpFloorZ[client]);
+	// Replay bots are teleported every tick, so MovementAPI's takeoff origin isn't theirs.
+	if (gB_GotBotInfo[client])
+	{
+		gF_JumpStartOrigin[client] = OldOrigin[client];
+	}
+	else
+	{
+		Movement_GetTakeoffOrigin(client, gF_JumpStartOrigin[client]);
+	}
+	gB_LadderTakeoff[client] = OldMoveType[client] == MOVETYPE_LADDER;
+	gB_HasJumpFloor[client] = TraceFloorZ(client, gF_JumpStartOrigin[client], gF_JumpFloorZ[client]);
 
-    gF_TakeoffEdge[client] = -1.0;
-    gI_TakeoffEdgeTicks[client] = -1;
-    if (gB_LadderTakeoff[client])
-    {
-        gF_TakeoffEdge[client] = LadderEdge(client, gF_JumpStartOrigin[client]);
-    }
-    else if (didJump && !gB_GotBotInfo[client])
-    {
-        float velocity[3];
-        Movement_GetTakeoffVelocity(client, velocity);
-        float floorZ = gB_HasJumpFloor[client] ? gF_JumpFloorZ[client] : gF_JumpStartOrigin[client][2];
-        gF_TakeoffEdge[client] = TakeoffEdge(client, gF_JumpStartOrigin[client], velocity, floorZ);
-        gI_TakeoffEdgeTicks[client] = TicksEarly(client, gF_JumpStartOrigin[client], velocity, EDGE_MAX_TICKS);
-    }
+	gF_TakeoffEdge[client] = -1.0;
+	gI_TakeoffEdgeTicks[client] = -1;
+	if (gB_LadderTakeoff[client])
+	{
+		gF_TakeoffEdge[client] = LadderEdge(client, gF_JumpStartOrigin[client]);
+	}
+	else if (didJump && !gB_GotBotInfo[client])
+	{
+		float velocity[3];
+		Movement_GetTakeoffVelocity(client, velocity);
+		float floorZ = gB_HasJumpFloor[client] ? gF_JumpFloorZ[client] : gF_JumpStartOrigin[client][2];
+		gF_TakeoffEdge[client] = TakeoffEdge(client, gF_JumpStartOrigin[client], velocity, floorZ);
+		gI_TakeoffEdgeTicks[client] = TicksEarly(client, gF_JumpStartOrigin[client], velocity, EDGE_MAX_TICKS);
+	}
 
-    if (didJump)
-    {
-        gB_DidCrouchJump[client] = Movement_GetDucking(client);
-        gB_PendingDuckJump[client] = GetEntProp(client, Prop_Send, "m_bDucking") && !GetEntProp(client, Prop_Send, "m_bDucked");
-    }
+	if (didJump)
+	{
+		gB_DidCrouchJump[client] = Movement_GetDucking(client);
+		gB_PendingDuckJump[client] = GetEntProp(client, Prop_Send, "m_bDucking") && !GetEntProp(client, Prop_Send, "m_bDucked");
+	}
 
-    gB_FirstTickGain[client] = false;
-    gB_PendingFirstTickGain[client] = true;
+	gB_FirstTickGain[client] = false;
+	gB_PendingFirstTickGain[client] = true;
 }
 
 static void DoLanding(int client)
 {
-    float landing[3], floorZ;
-    Movement_GetNobugLandingOrigin(client, landing);
-    gF_LandingTime[client] = GetEngineTime();
-    gF_LandingEdge[client] = TraceFloorZ(client, landing, floorZ)
-        ? LandingEdge(client, landing, gF_JumpStartOrigin[client], floorZ)
-        : -1.0;
+	float landing[3], floorZ;
+	Movement_GetNobugLandingOrigin(client, landing);
+	gF_LandingTime[client] = GetEngineTime();
+	gF_LandingEdge[client] = TraceFloorZ(client, landing, floorZ)
+		? LandingEdge(client, landing, gF_JumpStartOrigin[client], floorZ)
+		: -1.0;
 }
