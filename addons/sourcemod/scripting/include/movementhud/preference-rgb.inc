@@ -81,33 +81,10 @@ public bool MHud_RGB_InputHandler(int client, char[] input, char buffer[MHUD_MAX
 
 public bool MHud_RGB_DisplayHandler(int client, char[] buffer, int maxlength, StringMap metadata)
 {
-	MHudPreference preference;
-	metadata.GetValue("self", preference);
-
-	char value[MHUD_MAX_VALUE];
-	preference.GetValue(client, value);
-
-	int currentIndex = MHud_GetCurrentPresetIndex(value, RGBMapping, sizeof(RGBMapping));
-	if (currentIndex == -1)
-	{
-		Format(buffer, maxlength, "Custom");
-		return true;
-	}
-
-	Format(buffer, maxlength, "%s", RGBMapping[currentIndex][1]);
-	return true;
+	return MHud_DisplayPreset(client, buffer, maxlength, metadata, RGBMapping, sizeof(RGBMapping));
 }
 
 public bool MHud_RGB_GetNextHandler(int client, char buffer[MHUD_MAX_VALUE], StringMap metadata)
 {
-	MHudPreference preference;
-	metadata.GetValue("self", preference);
-
-	char value[MHUD_MAX_VALUE];
-	preference.GetValue(client, value);
-
-	int nextIndex = MHud_GetNextPresetIndex(value, RGBMapping, sizeof(RGBMapping));
-
-	Format(buffer, sizeof(buffer), "%s", RGBMapping[nextIndex][0]);
-	return true;
+	return MHud_GetNextPreset(client, buffer, metadata, RGBMapping, sizeof(RGBMapping));
 }

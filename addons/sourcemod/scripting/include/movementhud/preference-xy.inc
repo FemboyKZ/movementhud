@@ -81,33 +81,10 @@ public bool MHud_XY_InputHandler(int client, char[] input, char buffer[MHUD_MAX_
 
 public bool MHud_XY_DisplayHandler(int client, char[] buffer, int maxlength, StringMap metadata)
 {
-	MHudPreference preference;
-	metadata.GetValue("self", preference);
-
-	char value[MHUD_MAX_VALUE];
-	preference.GetValue(client, value);
-
-	int currentIndex = MHud_GetCurrentPresetIndex(value, XYMapping, sizeof(XYMapping));
-	if (currentIndex == -1)
-	{
-		Format(buffer, maxlength, "Custom");
-		return true;
-	}
-
-	Format(buffer, maxlength, "%s", XYMapping[currentIndex][1]);
-	return true;
+	return MHud_DisplayPreset(client, buffer, maxlength, metadata, XYMapping, sizeof(XYMapping));
 }
 
 public bool MHud_XY_GetNextHandler(int client, char buffer[MHUD_MAX_VALUE], StringMap metadata)
 {
-	MHudPreference preference;
-	metadata.GetValue("self", preference);
-
-	char value[MHUD_MAX_VALUE];
-	preference.GetValue(client, value);
-
-	int nextIndex = MHud_GetNextPresetIndex(value, XYMapping, sizeof(XYMapping));
-
-	Format(buffer, sizeof(buffer), "%s", XYMapping[nextIndex][0]);
-	return true;
+	return MHud_GetNextPreset(client, buffer, metadata, XYMapping, sizeof(XYMapping));
 }

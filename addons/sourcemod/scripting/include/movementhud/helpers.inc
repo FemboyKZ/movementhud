@@ -58,3 +58,36 @@ stock int MHud_GetCurrentPresetIndex(const char[] currentValue, char[][][] prese
 
 	return currentIndex;
 }
+
+stock bool MHud_DisplayPreset(int client, char[] buffer, int maxlength, StringMap metadata, char[][][] presets, int numPresets)
+{
+	MHudPreference preference;
+	metadata.GetValue("self", preference);
+
+	char value[MHUD_MAX_VALUE];
+	preference.GetValue(client, value);
+
+	int currentIndex = MHud_GetCurrentPresetIndex(value, presets, numPresets);
+	if (currentIndex == -1)
+	{
+		Format(buffer, maxlength, "Custom");
+		return true;
+	}
+
+	Format(buffer, maxlength, "%s", presets[currentIndex][1]);
+	return true;
+}
+
+stock bool MHud_GetNextPreset(int client, char buffer[MHUD_MAX_VALUE], StringMap metadata, char[][][] presets, int numPresets)
+{
+	MHudPreference preference;
+	metadata.GetValue("self", preference);
+
+	char value[MHUD_MAX_VALUE];
+	preference.GetValue(client, value);
+
+	int nextIndex = MHud_GetNextPresetIndex(value, presets, numPresets);
+
+	Format(buffer, sizeof(buffer), "%s", presets[nextIndex][0]);
+	return true;
+}
