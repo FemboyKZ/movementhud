@@ -184,7 +184,6 @@ stock void MHud_PrintToChat(int client, const char[] format, any ...)
 }
 
 #tryinclude <movementhud/helpers>
-#tryinclude <movementhud/keycenter>
 #tryinclude <movementhud/builtins>
 #tryinclude <movementhud/preference-xy>
 #tryinclude <movementhud/preference-rgb>
