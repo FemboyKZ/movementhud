@@ -14,37 +14,18 @@ void GetColorBySpeed(float speed, int rgb[3])
 
 bool IsClientInFreeCamera(int client)
 {
-    if (GetClientTeam(client) != 1) // not spectating
-    {
-        return false;
-    }
-
-    int mode = GetEntProp(client, Prop_Send, "m_iObserverMode");
-    return mode == 6; // OBS_MODE_ROAMING
+    return GetClientTeam(client) == CS_TEAM_SPECTATOR && GetObserverMode(client) == ObsMode_Roaming;
 }
 
 int GetSpectedOrSelf(int client)
 {
-    int team = GetClientTeam(client);
-    if (team != 1) // not spectating, replace with define/enum please
+    if (GetClientTeam(client) != CS_TEAM_SPECTATOR)
     {
         return client;
     }
 
-    // TODO: Enum for this?
-    int mode = GetEntProp(client, Prop_Send, "m_iObserverMode");
-    if (mode != 4 && mode != 5) // Not first or third person
-    {
-        return client;
-    }
-
-    int target = GetEntPropEnt(client, Prop_Send, "m_hObserverTarget");
-    if (target == -1) // not spectating anyone
-    {
-        return client;
-    }
-
-    return target;
+    int target = GetObserverTarget(client);
+    return target == -1 ? client : target;
 }
 
 void StripColorBytes(char[] buffer, int maxlength)
