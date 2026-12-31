@@ -36,7 +36,18 @@ enum
     Takeoff_None = 0,
     Takeoff_Jump,
     Takeoff_All,
+    Takeoff_KeptPre,
     Takeoff_COUNT
+};
+
+enum
+{
+    DistPredMode_None = 0,
+    DistPredMode_Distance,
+    DistPredMode_DistanceSlideEnergy,
+    DistPredMode_SlideEnergy,
+    DistPredMode_Energy,
+    DistPredMode_COUNT
 };
 
 enum
@@ -55,6 +66,22 @@ enum
     SpeedKeyColor_GainInstant,
     SpeedKeyColor_GainAverage,
     SpeedKeyColor_COUNT
+};
+
+enum
+{
+    JumpBugMode_None = 0,
+    JumpBugMode_Enabled,
+    JumpBugMode_Timing,
+    JumpBugMode_COUNT
+};
+
+enum
+{
+    ReleaseMode_None = 0,
+    ReleaseMode_EarlyLate,
+    ReleaseMode_Always,
+    ReleaseMode_COUNT
 };
 
 enum

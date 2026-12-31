@@ -32,7 +32,10 @@ bool gB_GOKZReplays;
 #include "movementhud/prediction.sp"
 #include "movementhud/edge.sp"
 #include "movementhud/jbtiming.sp"
+#include "movementhud/release.sp"
+#include "movementhud/ladderglide.sp"
 #include "movementhud/elements/distpred.sp"
+#include "movementhud/elements/energy.sp"
 
 #include "movementhud/preferences.sp"
 #include "movementhud/preferences_code.sp"
@@ -71,6 +74,7 @@ public void OnPluginStart()
 	OnPluginStart_Preferences();
 	OnPluginStart_PreferencesDefaults();
 
+	OnPluginStart_Movement();
 	OnPluginStart_Elements();
 
 	OnPluginStart_PreferencesCode();
@@ -142,6 +146,9 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 {
 	OnPlayerRunCmdPost_Movement(client, buttons, mouse);
 	OnPlayerRunCmdPost_JBTiming(client, buttons);
+	OnPlayerRunCmdPost_Release(client, buttons);
+	OnPlayerRunCmdPost_LadderGlide(client, buttons);
+	OnPlayerRunCmdPost_Energy(client);
 }
 
 public void OnGameFrame()
@@ -155,5 +162,6 @@ public void OnGameFrame()
 		OnGameFrame_Element_Speed(client, target);
 		OnGameFrame_Element_Indicators(client, target);
 		OnGameFrame_Element_DistPred(client, target);
+		OnGameFrame_Element_Energy(client, target);
 	}
 }

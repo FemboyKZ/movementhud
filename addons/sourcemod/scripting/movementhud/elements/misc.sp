@@ -23,6 +23,7 @@ char SpeedKeyColors[SpeedKeyColor_COUNT][] =
 // Each CreateHudSynchronizer() claims a channel. Elements sharing a sync object will
 // overwrite each other since ShowSyncHudText reuses the same channel for the same object.
 // Current budget: Speed(1) + Keys(1) + Indicators(1) + DistPred(1) + Edge(1) = 5/6 channels.
+// Energy uses DistPred's, since it shows in its place.
 void OnPluginStart_Elements()
 {
     OnPluginStart_Elements_Mode_Speed();
@@ -36,6 +37,7 @@ void OnPluginStart_Elements()
 
     OnPluginStart_Elements_Mode_DistPred();
     OnPluginStart_Elements_Other_DistPred();
+    OnPluginStart_Elements_Other_Energy();
 
     UpdateSpeed = new MHudEnumPreference("update_speed", "Update Speed", Speeds, sizeof(Speeds) - 1, UpdateSpeed_Fastest);
     DisableInFreeCamera = new MHudBoolPreference("disable_in_freecam", "Disable HUD in Free Camera", false);

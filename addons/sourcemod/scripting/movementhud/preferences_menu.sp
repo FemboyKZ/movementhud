@@ -33,7 +33,7 @@ static void GetCategoryName(int category, char[] buffer, int maxlength)
         case Category_Speed: strcopy(buffer, maxlength, "Speed Display");
         case Category_Keys: strcopy(buffer, maxlength, "Key Display");
         case Category_Indicators: strcopy(buffer, maxlength, "Indicators");
-        case Category_DistPred: strcopy(buffer, maxlength, "Distance Prediction");
+        case Category_DistPred: strcopy(buffer, maxlength, "Distance Prediction/Energy");
         case Category_General: strcopy(buffer, maxlength, "General");
     }
 }

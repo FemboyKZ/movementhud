@@ -23,6 +23,18 @@ float gF_OldSpeed[MAXPLAYERS + 1];
 float gF_CurrentSpeed[MAXPLAYERS + 1];
 float gF_LastJumpInput[MAXPLAYERS + 1];
 
+// The stamina the current jump took off with, before the jump's own cost.
+float gF_JumpStamina[MAXPLAYERS + 1];
+bool gB_HasJumpStamina[MAXPLAYERS + 1];
+
+bool gB_ShowRelease[MAXPLAYERS + 1];
+int gI_ReleaseTicks[MAXPLAYERS + 1];
+
+int gI_LagTicks[MAXPLAYERS + 1];
+
+// Touched a surface too steep to stand on since leaving the ground.
+bool gB_Sliding[MAXPLAYERS + 1];
+
 float gF_JumpStartOrigin[MAXPLAYERS + 1][3];
 float gF_JumpFloorZ[MAXPLAYERS + 1];
 bool gB_HasJumpFloor[MAXPLAYERS + 1];
@@ -47,7 +59,16 @@ bool gB_PendingFirstTickGain[MAXPLAYERS + 1];
 float gF_SpeedChange[MAXPLAYERS + 1][MAX_TRACKED_TICKS];
 static int SpeedChangeIndex[MAXPLAYERS + 1];
 
+static int SurfaceFrictionOffset;
+
 // =====[ LISTENERS ]=====
+
+void OnPluginStart_Movement()
+{
+    GameData gameData = new GameData("movementhud.games");
+    SurfaceFrictionOffset = FindSendPropInfo("CBasePlayer", "m_ubEFNoInterpParity") - gameData.GetOffset("CBasePlayer::m_surfaceFriction");
+    delete gameData;
+}
 
 void OnPlayerRunCmd_TrackMovement(int client)
 {
@@ -123,24 +144,60 @@ bool JumpedRecently(int client)
     return (GetEngineTime() - gF_LastJumpInput[client]) <= 0.10;
 }
 
+// The engine cuts air acceleration to a quarter while rising slowly, which only vanilla's low sv_airaccelerate makes matter.
+bool IsDeadStrafing(int client)
+{
+    return GetEntityMoveType(client) == MOVETYPE_WALK
+        && !IsOnGround(client)
+        && GetEntDataFloat(client, SurfaceFrictionOffset) == 0.25
+        && GOKZ_GetCoreOption(client, Option_Mode) == Mode_Vanilla;
+}
+
 // =====[ PRIVATE ]=====
+
+public Action Movement_OnJumpPre(int client, float origin[3], float velocity[3])
+{
+    gF_JumpStamina[client] = GetEntPropFloat(client, Prop_Send, "m_flStamina");
+    return Plugin_Continue;
+}
 
 public void Movement_OnPlayerJump(int client, bool jumpbug)
 {
     gB_DidJump[client] = true;
-    gB_DidJumpBug[client] = jumpbug;
+    // MovementAPI 2.5.0 passes jumpbug as true on every jump.
+    gB_DidJumpBug[client] = Movement_GetJumpbugged(client);
+    OnPlayerJump_LadderGlide(client);
 }
 
 public void Movement_OnStopTouchGround(int client, bool jumped, bool ladderJump, bool jumpbug)
 {
-    if (!jumpbug)
+    if (jumpbug)
     {
-        return;
+        ResetTakeoff(client);
+        gB_DidJump[client] = true;
+        gB_DidJumpBug[client] = true;
+    }
+    gB_HasJumpStamina[client] = jumped;
+}
+
+public Action Movement_OnTryPlayerMovePost(int client, float origin[3], float velocity[3])
+{
+    if (gB_Sliding[client] || IsOnGround(client))
+    {
+        return Plugin_Continue;
     }
 
-    ResetTakeoff(client);
-    gB_DidJump[client] = true;
-    gB_DidJumpBug[client] = true;
+    for (int i = 0; i < Movement_GetCollisionCount(client); i++)
+    {
+        float normal[3];
+        Movement_GetCollisionNormal(client, i, normal);
+        // Not walls or ceilings.
+        if (normal[2] > 0.01 && normal[2] < 0.7)
+        {
+            gB_Sliding[client] = true;
+        }
+    }
+    return Plugin_Continue;
 }
 
 public void Movement_OnPlayerEdgebug(int client, float origin[3], float velocity[3])
@@ -176,6 +233,7 @@ public void GOKZ_OnTeleport(int client)
     if (!gB_GotBotInfo[client])
     {
         ResetTakeoff(client);
+        Movement_GetOrigin(client, gF_JumpStartOrigin[client]);
     }
 }
 
@@ -257,6 +315,9 @@ static void ResetTakeoff(int client)
     gF_TakeoffSpeed[client] = 0.0;
     gB_HasJumpFloor[client] = false;
     gB_LadderTakeoff[client] = false;
+    gB_HasJumpStamina[client] = false;
+    gB_ShowRelease[client] = false;
+    gB_Sliding[client] = false;
 
     gB_DidJump[client] = false;
     gB_DidPerf[client] = false;
