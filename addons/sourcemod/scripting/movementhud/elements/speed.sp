@@ -46,7 +46,7 @@ void OnPluginStart_Elements_Other_Speed()
     HudSync = CreateHudSynchronizer();
 
     SpeedRounding = new MHudEnumPreference("speed_rounding", "Speed - Rounding", Roundings, sizeof(Roundings) - 1, Round_Down);
-    SpeedTakeoff = new MHudEnumPreference("speed_takeoff", "Speed - Show Takeoff", Takeoff, sizeof(Takeoff) - 1, Takeoff_KeptPre);
+    SpeedTakeoff = new MHudEnumPreference("speed_takeoff", "Speed - Show Takeoff", Takeoff, sizeof(Takeoff) - 1, Takeoff_Jump);
     SpeedTakeoff.HandleGetNext(Takeoff_GetNextHandler);
     SpeedColorBySpeed = new MHudEnumPreference("speed_color_by_speed", "Speed - Color by Speed", SpeedKeyColors, sizeof(SpeedKeyColors) - 1, SpeedKeyColor_None);
     SpeedNormalColor = new MHudRGBPreference("speed_color_normal", "Speed - Normal Color", 255, 255, 255);
