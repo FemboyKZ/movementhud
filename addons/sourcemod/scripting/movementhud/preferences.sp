@@ -220,7 +220,7 @@ void PrintChangeMessage(int client, Preference preference)
 
 bool Call_InputHandler(int client, Preference preference, char[] input, char buffer[MHUD_MAX_VALUE])
 {
-    if (!IsValidFunctionPointer(preference.InputHandler))
+    if (preference.InputHandler == INVALID_FUNCTION)
     {
         return false;
     }
@@ -238,7 +238,7 @@ bool Call_InputHandler(int client, Preference preference, char[] input, char buf
 
 bool Call_DisplayHandler(int client, Preference preference, char[] value, int maxlength)
 {
-    if (!IsValidFunctionPointer(preference.DisplayHandler))
+    if (preference.DisplayHandler == INVALID_FUNCTION)
     {
         return false;
     }
@@ -256,7 +256,7 @@ bool Call_DisplayHandler(int client, Preference preference, char[] value, int ma
 
 bool Call_GetNextHandler(int client, Preference preference, char buffer[MHUD_MAX_VALUE])
 {
-    if (!IsValidFunctionPointer(preference.GetNextHandler))
+    if (preference.GetNextHandler == INVALID_FUNCTION)
     {
         return false;
     }
@@ -272,23 +272,6 @@ bool Call_GetNextHandler(int client, Preference preference, char buffer[MHUD_MAX
 }
 
 // =====[ HELPERS ]=====
-
-static bool IsValidFunctionPointer(Function func)
-{
-	/*
-		The below "!!func" equals to "!(func == null)".
-		In other words, "not null" (0), this is a HACK.
-		You cannot directly compare "Function" type to "null".
-
-		The reason we do this is because enum structs zero (0) inits
-		all of it's members by default, and "INVALID_FUNCTION" is "-1".
-		Simply checking for "INVALID_FUNCTION" would not be sufficient.
-
-		This is the case as of spcomp 1.10.0.6460.
-		See: https://github.com/alliedmodders/sourcepawn/issues/469.
-	*/
-	return (!!func && func != INVALID_FUNCTION);
-}
 
 static void SetPreferenceValueCache(int client, Preference preference, char value[MHUD_MAX_VALUE])
 {
