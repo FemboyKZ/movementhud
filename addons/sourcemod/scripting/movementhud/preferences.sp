@@ -16,12 +16,10 @@ enum struct Preference
 }
 
 ArrayList g_Preferences;
-StringMap g_PreferenceMap;
 
 void OnPluginStart_Preferences()
 {
 	g_Preferences = new ArrayList(sizeof(Preference));
-	g_PreferenceMap = new StringMap();
 }
 
 void OnClientPutInServer_Preferences(int client)
@@ -53,7 +51,6 @@ int DisposePreferencesForPlugin(Handle plugin)
 		delete preference.ValueCache;
 
 		g_Preferences.Erase(i);
-		g_PreferenceMap.Remove(preference.Id);
 
 		Call_OnPreferenceDeleted(preference.Id);
 
@@ -101,7 +98,6 @@ void RegisterPreference(
 	preference.OwningPlugin = callingPlugin;
 
 	g_Preferences.PushArray(preference);
-	g_PreferenceMap.SetArray(id, preference, sizeof(preference));
 
 	SetPreferenceDefault(preference);
 	HookPreferenceCommand(preference);
@@ -117,7 +113,15 @@ bool HasPreference(const char[] id)
 
 bool GetPreferenceById(const char[] id, Preference foundPreference)
 {
-	return g_PreferenceMap.GetArray(id, foundPreference, sizeof(foundPreference));
+	// Works because Id is the struct's first field.
+	int index = g_Preferences.FindString(id);
+	if (index == -1)
+	{
+		return false;
+	}
+
+	g_Preferences.GetArray(index, foundPreference);
+	return true;
 }
 
 bool GetPreferenceByThisParam(StringMap thisParam, Preference foundPreference)
@@ -178,29 +182,9 @@ bool SetPreferenceValue(int client, Preference preference, char[] value)
 	return true;
 }
 
-bool SavePreference(Preference newPreference)
+void SavePreference(Preference preference)
 {
-	int indexInArr = -1;
-	for (int i = 0; i < g_Preferences.Length; i++)
-	{
-		Preference preference;
-		g_Preferences.GetArray(i, preference);
-
-		if (StrEqual(preference.Id, newPreference.Id))
-		{
-			indexInArr = i;
-			break;
-		}
-	}
-
-	if (indexInArr == -1)
-	{
-		return false;
-	}
-
-	g_Preferences.SetArray(indexInArr, newPreference);
-	g_PreferenceMap.SetArray(newPreference.Id, newPreference, sizeof(newPreference));
-	return true;
+	g_Preferences.SetArray(g_Preferences.FindString(preference.Id), preference);
 }
 
 void SetPreferenceAndPrint(int client, Preference preference, char[] newValue)
