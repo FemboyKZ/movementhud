@@ -266,7 +266,11 @@ static void TrackMovement(int client)
 	MoveType moveType = GetTargetMoveType(client);
 	bool onGround = IsTargetOnGround(client);
 
-	if (moveType != MOVETYPE_WALK)
+	// Old-format replay bots noclip through their jumps.
+	bool walking = moveType == MOVETYPE_WALK || (moveType == MOVETYPE_NOCLIP && gB_GotBotInfo[client]);
+	bool inAir = !onGround && walking;
+
+	if (!walking)
 	{
 		gB_FirstTickGain[client] = false;
 		gB_PendingFirstTickGain[client] = false;
@@ -276,9 +280,6 @@ static void TrackMovement(int client)
 		gB_FirstTickGain[client] = gF_CurrentSpeed[client] > gF_OldSpeed[client];
 		gB_PendingFirstTickGain[client] = false;
 	}
-
-	// Old-format replay bots noclip through their jumps.
-	bool inAir = !onGround && (moveType == MOVETYPE_WALK || (moveType == MOVETYPE_NOCLIP && gB_GotBotInfo[client]));
 
 	if (onGround && !OldOnGround[client] && gB_DidTakeoff[client] && !gB_GotBotInfo[client])
 	{
