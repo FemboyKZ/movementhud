@@ -105,11 +105,14 @@ void OnPlayerRunCmdPost_Movement(int client, int buttons, const int mouse[2])
 {
 	gI_MouseX[client] = mouse[0];
 
-	if (IsFakeClient(client) && gB_GOKZReplays)
+	if (IsFakeClient(client))
 	{
-		// Bots without a replay get an empty info.
-		GOKZ_RP_GetPlaybackInfo(client, gH_BotInfo[client]);
-		gB_GotBotInfo[client] = gH_BotInfo[client].ID == client;
+		if (gB_GOKZReplays)
+		{
+			// Bots without a replay get an empty info.
+			GOKZ_RP_GetPlaybackInfo(client, gH_BotInfo[client]);
+		}
+		gB_GotBotInfo[client] = gB_GOKZReplays && gH_BotInfo[client].ID == client;
 	}
 
 	if (gB_GotBotInfo[client])
