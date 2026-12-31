@@ -14,6 +14,11 @@ void OnTakeoff_Release(int client, int jumpType)
 	TakeoffJumpType[client] = jumpType;
 }
 
+bool IsTakeoffReported(int client)
+{
+	return TookOff[client];
+}
+
 void OnPlayerRunCmdPost_Release(int client, int buttons)
 {
 	bool held = !!(buttons & IN_FORWARD);

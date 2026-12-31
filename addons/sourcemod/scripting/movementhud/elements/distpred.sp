@@ -85,6 +85,19 @@ public void GOKZ_JS_OnTakeoff(int client, int jumpType)
 	OnTakeoff_Release(client, jumpType);
 }
 
+// Jumpstats skips takeoffs out of water, off boosters, in changed gravity or with +left held.
+void OnUnreportedTakeoff_DistPred(int client)
+{
+	if (gB_LadderTakeoff[client])
+	{
+		gI_DistPredJumpType[client] = Movement_GetJumped(client) ? JumpType_Ladderhop : JumpType_LadderJump;
+		return;
+	}
+
+	bool bhop = Movement_GetTakeoffCmdNum(client) - Movement_GetLandingCmdNum(client) <= JS_MAX_BHOP_GROUND_TICKS;
+	gI_DistPredJumpType[client] = bhop ? JumpType_Bhop : JumpType_LongJump;
+}
+
 void OnBotTakeoff_DistPred(int client)
 {
 	if (!gB_LadderTakeoff[client])

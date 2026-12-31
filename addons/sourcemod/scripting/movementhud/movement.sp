@@ -373,6 +373,11 @@ static void DoTakeoff(int client, bool didJump)
 	gB_LadderTakeoff[client] = OldMoveType[client] == MOVETYPE_LADDER;
 	gB_HasJumpFloor[client] = TraceFloorZ(client, gF_JumpStartOrigin[client], gF_JumpFloorZ[client]);
 
+	if (!gB_GotBotInfo[client] && !IsTakeoffReported(client))
+	{
+		OnUnreportedTakeoff_DistPred(client);
+	}
+
 	gF_TakeoffEdge[client] = -1.0;
 	gI_TakeoffEdgeTicks[client] = -1;
 	if (gB_GotBotInfo[client])
