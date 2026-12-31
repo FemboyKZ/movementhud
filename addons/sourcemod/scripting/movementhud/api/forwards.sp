@@ -10,7 +10,7 @@ static GlobalForward OnPreferenceValueSet;
 
 static GlobalForward OnMovementTakeoff;
 
-public void OnAskPluginLoad2_Forwards()
+void OnAskPluginLoad2_Forwards()
 {
 	OnReady = new GlobalForward("MHud_OnReady", ET_Ignore);
 
