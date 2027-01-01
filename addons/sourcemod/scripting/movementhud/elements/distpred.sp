@@ -107,6 +107,11 @@ void OnTakeoff_DistPred(int client, bool bhop)
 	{
 		gI_DistPredJumpType[client] = bhop ? JumpType_Bhop : JumpType_LongJump;
 	}
+
+	if (gB_GotBotInfo[client])
+	{
+		OnBotTakeoff_Release(client, gI_DistPredJumpType[client]);
+	}
 }
 
 static bool LoadDistPredTiers()
@@ -168,7 +173,7 @@ static int GetDistPredTier(float distance, int jumpType, int mode)
 void OnGameFrame_Element_DistPred(int client, int target)
 {
 	int mode = DistPredMode.GetInt(client);
-	bool showDistance = mode == DistPredMode_Distance || (mode == DistPredMode_DistanceSlideEnergy && !IsSlideEnergyActive(target));
+	bool showDistance = mode == DistPredMode_Distance || (mode == DistPredMode_DistanceSlideEnergy && !gB_Sliding[target]);
 	int edgeMode = DistPredEdge.GetInt(client);
 	if (!showDistance && edgeMode == EdgeMode_None)
 	{

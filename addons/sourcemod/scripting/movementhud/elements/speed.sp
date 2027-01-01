@@ -5,6 +5,7 @@ MHudXYPreference SpeedPosition;
 MHudRGBPreference SpeedNormalColor;
 MHudRGBPreference SpeedPerfColor;
 MHudEnumPreference SpeedTakeoff;
+MHudBoolPreference SpeedKeptPre;
 MHudEnumPreference SpeedColorBySpeed;
 MHudEnumPreference SpeedRounding;
 MHudRGBPreference SpeedGainColor;
@@ -31,8 +32,7 @@ static const char Takeoff[Takeoff_COUNT][] =
 {
 	"Disabled",
 	"Jumps only",
-	"Enabled",
-	"Kept pre"
+	"Enabled"
 };
 
 void OnPluginStart_Elements_Mode_Speed()
@@ -47,7 +47,8 @@ void OnPluginStart_Elements_Other_Speed()
 
 	SpeedRounding = new MHudEnumPreference("speed_rounding", "Speed - Rounding", Roundings, sizeof(Roundings) - 1, Round_Down);
 	SpeedTakeoff = new MHudEnumPreference("speed_takeoff", "Speed - Show Takeoff", Takeoff, sizeof(Takeoff) - 1, Takeoff_Jump);
-	SpeedTakeoff.HandleGetNext(Takeoff_GetNextHandler);
+	SpeedTakeoff.HandleInput(Takeoff_InputHandler);
+	SpeedKeptPre = new MHudBoolPreference("speed_keptpre", "Speed - Kept Pre After Bhops", false);
 	SpeedColorBySpeed = new MHudEnumPreference("speed_color_by_speed", "Speed - Color by Speed", SpeedKeyColors, sizeof(SpeedKeyColors) - 1, SpeedKeyColor_None);
 	SpeedNormalColor = new MHudRGBPreference("speed_color_normal", "Speed - Normal Color", 255, 255, 255);
 	SpeedPerfColor = new MHudRGBPreference("speed_color_perf", "Speed - Perfect Bhop Color", 0, 255, 0);
@@ -58,20 +59,16 @@ void OnPluginStart_Elements_Other_Speed()
 	SpeedDeadStrafeColor = new MHudRGBPreference("speed_color_deadstrafe", "Speed - Dead Strafe Color", 255, 32, 32);
 }
 
-// Steps from "Jumps only" to "Kept pre". The saved values can't be reordered.
-public bool Takeoff_GetNextHandler(int client, char buffer[MHUD_MAX_VALUE], StringMap metadata)
+// Settings, codes and defaults files from v3.1.0 to v3.2.1 can hold 3, a "Kept pre" choice.
+public bool Takeoff_InputHandler(int client, char[] input, char buffer[MHUD_MAX_VALUE], StringMap metadata)
 {
-	int next;
-	switch (SpeedTakeoff.GetInt(client))
+	if (StrEqual(input, "3"))
 	{
-		case Takeoff_None: next = Takeoff_Jump;
-		case Takeoff_Jump: next = Takeoff_KeptPre;
-		case Takeoff_KeptPre: next = Takeoff_All;
-		default: next = Takeoff_None;
+		IntToString(Takeoff_Jump, buffer, sizeof(buffer));
+		return true;
 	}
 
-	IntToString(next, buffer, sizeof(buffer));
-	return true;
+	return MHud_Enum_InputHandler(client, input, buffer, metadata);
 }
 
 void OnGameFrame_Element_Speed(int client, int target)
@@ -86,13 +83,8 @@ void OnGameFrame_Element_Speed(int client, int target)
 
 	int showTakeoff = SpeedTakeoff.GetInt(client);
 	bool drawTakeoff = gB_DidTakeoff[target] && (showTakeoff == Takeoff_All || (showTakeoff != Takeoff_None && gB_DidJump[target]));
-	float takeoffSpeed = gF_TakeoffSpeed[target];
-	if (showTakeoff == Takeoff_KeptPre && HasPrestrafeBonus(target))
-	{
-		float maxSpeed = Movement_GetMaxSpeed(target);
-		drawTakeoff = drawTakeoff || maxSpeed > SPEED_NORMAL;
-		takeoffSpeed = GetKeptPre(target, maxSpeed);
-	}
+	bool drawKeptPre = gB_DidBhop[target] && HasPrestrafeBonus(target) && SpeedKeptPre.GetBool(client);
+	float takeoffSpeed = drawKeptPre ? GetKeptPre(target) : gF_TakeoffSpeed[target];
 	int colorBySpeed = SpeedColorBySpeed.GetInt(client);
 
 	float xy[2];
@@ -158,9 +150,10 @@ static bool HasPrestrafeBonus(int client)
 }
 
 // The speed the prestrafe bonus gives on the next jump or prestrafe.
-static float GetKeptPre(int client, float maxSpeed)
+static float GetKeptPre(int client)
 {
-	if (!gB_DidTakeoff[client] || GOKZ_GetCoreOption(client, Option_Mode) != Mode_SimpleKZ)
+	float maxSpeed = Movement_GetMaxSpeed(client);
+	if (GOKZ_GetCoreOption(client, Option_Mode) != Mode_SimpleKZ)
 	{
 		return maxSpeed;
 	}

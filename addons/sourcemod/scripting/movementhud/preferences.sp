@@ -137,14 +137,16 @@ void GetPreferenceValue(int client, Preference preference, char buffer[MHUD_MAX_
 	char value[MHUD_MAX_VALUE];
 	preference.Cookie.Get(client, value, sizeof(value));
 
-	if (!StrEqual(value, ""))
+	if (StrEqual(value, ""))
+	{
+		value = preference.DefaultValue;
+	}
+
+	// Another version may have saved it, and the default comes from a file edited by hand.
+	// Our handlers fill the buffer even when they reject a value.
+	if (!Call_InputHandler(client, preference, value, buffer) && buffer[0] == '\0')
 	{
 		buffer = value;
-	}
-	// The default comes from a file edited by hand. Our handlers fill the buffer even when they reject it.
-	else if (!Call_InputHandler(client, preference, preference.DefaultValue, buffer) && buffer[0] == '\0')
-	{
-		buffer = preference.DefaultValue;
 	}
 
 	SetPreferenceValueCache(client, preference, buffer);

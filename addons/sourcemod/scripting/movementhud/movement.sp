@@ -3,6 +3,7 @@ int gI_Buttons[MAXPLAYERS + 1];
 
 bool gB_DidJump[MAXPLAYERS + 1];
 bool gB_DidPerf[MAXPLAYERS + 1];
+bool gB_DidBhop[MAXPLAYERS + 1];
 bool gB_DidJumpBug[MAXPLAYERS + 1];
 bool gB_DidCrouchJump[MAXPLAYERS + 1];
 bool gB_DidMiniJump[MAXPLAYERS + 1];
@@ -55,6 +56,8 @@ bool gB_GotBotInfo[MAXPLAYERS + 1];
 bool gB_FirstTickGain[MAXPLAYERS + 1];
 bool gB_PendingFirstTickGain[MAXPLAYERS + 1];
 
+// More than sv_maxvelocity moves a player in one tick.
+#define TELEPORT_DISTANCE 64.0
 #define MAX_TRACKED_TICKS 16
 #define EDGE_MAX_TICKS 32
 float gF_SpeedChange[MAXPLAYERS + 1][MAX_TRACKED_TICKS];
@@ -205,12 +208,12 @@ public Action Movement_OnTryPlayerMovePost(int client, float origin[3], float ve
 		return Plugin_Continue;
 	}
 
+	float minZ = GetSlideMinZ(client);
 	for (int i = 0; i < Movement_GetCollisionCount(client); i++)
 	{
 		float normal[3];
 		Movement_GetCollisionNormal(client, i, normal);
-		// Not walls or ceilings.
-		if (normal[2] > 0.01 && normal[2] < 0.7)
+		if (IsSteepNormal(normal, minZ))
 		{
 			gB_Sliding[client] = true;
 		}
@@ -250,9 +253,7 @@ public void GOKZ_OnTeleport(int client)
 	// Replay bots are teleported every tick.
 	if (!gB_GotBotInfo[client])
 	{
-		ResetTakeoff(client);
-		ResetEnergyHistory(client);
-		Movement_GetOrigin(client, gF_JumpStartOrigin[client]);
+		ResetAfterTeleport(client);
 	}
 }
 
@@ -265,6 +266,18 @@ static void TrackMovement(int client)
 
 	MoveType moveType = GetTargetMoveType(client);
 	bool onGround = IsTargetOnGround(client);
+
+	float origin[3];
+	Movement_GetOrigin(client, origin);
+
+	// A skip or rewind of the replay, or a teleport in it.
+	if (gB_GotBotInfo[client] && GetVectorDistance(origin, OldOrigin[client]) > TELEPORT_DISTANCE)
+	{
+		ResetAfterTeleport(client);
+		// Being in the air there isn't a takeoff.
+		OldOnGround[client] = false;
+		OldMoveType[client] = moveType;
+	}
 
 	// Old-format replay bots noclip through their jumps.
 	bool walking = moveType == MOVETYPE_WALK || (moveType == MOVETYPE_NOCLIP && gB_GotBotInfo[client]);
@@ -312,6 +325,12 @@ static void TrackMovement(int client)
 		{
 			DoTakeoff(client, gB_DidJump[client]);
 		}
+
+		// MovementAPI skips bots' collisions.
+		if (gB_GotBotInfo[client] && IsOnSteepSurface(client, GetSlideMinZ(client)))
+		{
+			gB_Sliding[client] = true;
+		}
 	}
 
 	SpeedChangeIndex[client] = (SpeedChangeIndex[client] + 1) % MAX_TRACKED_TICKS;
@@ -320,12 +339,26 @@ static void TrackMovement(int client)
 	OldOnGround[client] = onGround;
 	GroundCmds[client] = onGround ? GroundCmds[client] + 1 : 0;
 	OldMoveType[client] = moveType;
-	Movement_GetOrigin(client, OldOrigin[client]);
+	OldOrigin[client] = origin;
+}
+
+// Clips above ladders often lean up to 10 degrees, and jumps off the ladder brush them.
+static float GetSlideMinZ(int client)
+{
+	bool offLadder = gB_LadderTakeoff[client] || OldMoveType[client] == MOVETYPE_LADDER;
+	return offLadder ? 0.17 : 0.01;
 }
 
 static bool IsJumping(int client)
 {
 	return (gI_Buttons[client] & IN_JUMP == IN_JUMP);
+}
+
+static void ResetAfterTeleport(int client)
+{
+	ResetTakeoff(client);
+	ResetEnergyHistory(client);
+	Movement_GetOrigin(client, gF_JumpStartOrigin[client]);
 }
 
 static void ResetTakeoff(int client)
@@ -340,6 +373,7 @@ static void ResetTakeoff(int client)
 
 	gB_DidJump[client] = false;
 	gB_DidPerf[client] = false;
+	gB_DidBhop[client] = false;
 	gB_DidJumpBug[client] = false;
 	gB_DidCrouchJump[client] = false;
 	gB_DidMiniJump[client] = false;
@@ -380,7 +414,9 @@ static void DoTakeoff(int client, bool didJump)
 	gB_LadderTakeoff[client] = OldMoveType[client] == MOVETYPE_LADDER;
 	gB_HasJumpFloor[client] = TraceFloorZ(client, gF_JumpStartOrigin[client], gF_JumpFloorZ[client]);
 
-	OnTakeoff_DistPred(client, GroundCmds[client] <= JS_MAX_BHOP_GROUND_TICKS);
+	bool bhop = GroundCmds[client] <= JS_MAX_BHOP_GROUND_TICKS;
+	gB_DidBhop[client] = didJump && bhop;
+	OnTakeoff_DistPred(client, bhop);
 
 	gF_TakeoffEdge[client] = -1.0;
 	gI_TakeoffEdgeTicks[client] = -1;

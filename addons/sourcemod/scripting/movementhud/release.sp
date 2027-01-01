@@ -14,6 +14,20 @@ void OnTakeoff_Release(int client, int jumpType)
 	TakeoffJumpType[client] = jumpType;
 }
 
+// The distance prediction's jump type, which doesn't tell falls and weird jumps apart from jumps and bhops.
+void OnBotTakeoff_Release(int client, int jumpType)
+{
+	if (!gB_DidJump[client] && !gB_LadderTakeoff[client])
+	{
+		jumpType = JumpType_Fall;
+	}
+	else if (jumpType == JumpType_Bhop && TakeoffJumpType[client] == JumpType_Fall)
+	{
+		jumpType = JumpType_WeirdJump;
+	}
+	OnTakeoff_Release(client, jumpType);
+}
+
 bool IsTakeoffReported(int client)
 {
 	return TookOff[client];

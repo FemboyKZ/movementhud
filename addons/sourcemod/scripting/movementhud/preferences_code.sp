@@ -66,7 +66,8 @@ char CodeSettings[][][] =
 	{ "indicators_release", "0" },
 	{ "distpred_energy_color", "255 255 255" },
 	{ "distpred_energy_loss", "255 0 0" },
-	{ "indicators_lag", "0" }
+	{ "indicators_lag", "0" },
+	{ "speed_keptpre", "0" }
 };
 
 static const char Base64Url[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
