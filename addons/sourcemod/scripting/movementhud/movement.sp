@@ -208,11 +208,12 @@ public Action Movement_OnTryPlayerMovePost(int client, float origin[3], float ve
 		return Plugin_Continue;
 	}
 
+	float minZ = GetSlideMinZ(client);
 	for (int i = 0; i < Movement_GetCollisionCount(client); i++)
 	{
 		float normal[3];
 		Movement_GetCollisionNormal(client, i, normal);
-		if (IsSteepNormal(normal))
+		if (IsSteepNormal(normal, minZ))
 		{
 			gB_Sliding[client] = true;
 		}
@@ -326,7 +327,7 @@ static void TrackMovement(int client)
 		}
 
 		// MovementAPI skips bots' collisions.
-		if (gB_GotBotInfo[client] && IsOnSteepSurface(client))
+		if (gB_GotBotInfo[client] && IsOnSteepSurface(client, GetSlideMinZ(client)))
 		{
 			gB_Sliding[client] = true;
 		}
@@ -339,6 +340,13 @@ static void TrackMovement(int client)
 	GroundCmds[client] = onGround ? GroundCmds[client] + 1 : 0;
 	OldMoveType[client] = moveType;
 	OldOrigin[client] = origin;
+}
+
+// Clips above ladders often lean up to 10 degrees, and jumps off the ladder brush them.
+static float GetSlideMinZ(int client)
+{
+	bool offLadder = gB_LadderTakeoff[client] || OldMoveType[client] == MOVETYPE_LADDER;
+	return offLadder ? 0.17 : 0.01;
 }
 
 static bool IsJumping(int client)
