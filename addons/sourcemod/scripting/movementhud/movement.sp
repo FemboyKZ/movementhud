@@ -3,6 +3,7 @@ int gI_Buttons[MAXPLAYERS + 1];
 
 bool gB_DidJump[MAXPLAYERS + 1];
 bool gB_DidPerf[MAXPLAYERS + 1];
+bool gB_DidBhop[MAXPLAYERS + 1];
 bool gB_DidJumpBug[MAXPLAYERS + 1];
 bool gB_DidCrouchJump[MAXPLAYERS + 1];
 bool gB_DidMiniJump[MAXPLAYERS + 1];
@@ -340,6 +341,7 @@ static void ResetTakeoff(int client)
 
 	gB_DidJump[client] = false;
 	gB_DidPerf[client] = false;
+	gB_DidBhop[client] = false;
 	gB_DidJumpBug[client] = false;
 	gB_DidCrouchJump[client] = false;
 	gB_DidMiniJump[client] = false;
@@ -380,7 +382,9 @@ static void DoTakeoff(int client, bool didJump)
 	gB_LadderTakeoff[client] = OldMoveType[client] == MOVETYPE_LADDER;
 	gB_HasJumpFloor[client] = TraceFloorZ(client, gF_JumpStartOrigin[client], gF_JumpFloorZ[client]);
 
-	OnTakeoff_DistPred(client, GroundCmds[client] <= JS_MAX_BHOP_GROUND_TICKS);
+	bool bhop = GroundCmds[client] <= JS_MAX_BHOP_GROUND_TICKS;
+	gB_DidBhop[client] = didJump && bhop;
+	OnTakeoff_DistPred(client, bhop);
 
 	gF_TakeoffEdge[client] = -1.0;
 	gI_TakeoffEdgeTicks[client] = -1;
