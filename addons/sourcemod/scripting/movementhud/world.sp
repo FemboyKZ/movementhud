@@ -19,6 +19,27 @@ stock bool TraceFloorZ(int client, const float takeoffOrigin[3], float &floorZ)
 	return true;
 }
 
+// Not walls or ceilings, and too steep to stand on.
+stock bool IsSteepNormal(const float normal[3])
+{
+	return normal[2] > 0.01 && normal[2] < 0.7;
+}
+
+// A sliding hull stays within 1/32u of the surface, which is more than that straight down.
+stock bool IsOnSteepSurface(int client)
+{
+	float origin[3], end[3], mins[3], maxs[3], normal[3];
+	Movement_GetOrigin(client, origin);
+	GetClientMins(client, mins);
+	GetClientMaxs(client, maxs);
+	end = origin;
+	end[2] -= 1.0;
+
+	TR_TraceHullFilter(origin, end, mins, maxs, MASK_PLAYERSOLID, TraceFilterIgnorePlayer, client);
+	TR_GetPlaneNormal(null, normal);
+	return TR_DidHit() && IsSteepNormal(normal);
+}
+
 stock bool TraceFilterIgnorePlayer(int entity, int contentsMask, any data)
 {
 	return entity < 1 || entity > MaxClients;

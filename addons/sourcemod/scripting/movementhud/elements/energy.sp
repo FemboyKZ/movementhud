@@ -36,16 +36,11 @@ void OnPlayerRunCmdPost_Energy(int client)
 	HistoryIndex[client] = oldest;
 }
 
-bool IsSlideEnergyActive(int target)
-{
-	return gB_Sliding[target] && !gB_GotBotInfo[target];
-}
-
 void OnGameFrame_Element_Energy(int client, int target)
 {
 	int mode = DistPredMode.GetInt(client);
 	bool onSlides = mode == DistPredMode_DistanceSlideEnergy || mode == DistPredMode_SlideEnergy;
-	if (mode != DistPredMode_Energy && !(onSlides && IsSlideEnergyActive(target)))
+	if (mode != DistPredMode_Energy && !(onSlides && gB_Sliding[target]))
 	{
 		return;
 	}

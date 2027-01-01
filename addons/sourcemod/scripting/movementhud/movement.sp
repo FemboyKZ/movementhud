@@ -210,8 +210,7 @@ public Action Movement_OnTryPlayerMovePost(int client, float origin[3], float ve
 	{
 		float normal[3];
 		Movement_GetCollisionNormal(client, i, normal);
-		// Not walls or ceilings.
-		if (normal[2] > 0.01 && normal[2] < 0.7)
+		if (IsSteepNormal(normal))
 		{
 			gB_Sliding[client] = true;
 		}
@@ -312,6 +311,12 @@ static void TrackMovement(int client)
 		if (OldOnGround[client] || gB_DidJumpBug[client])
 		{
 			DoTakeoff(client, gB_DidJump[client]);
+		}
+
+		// MovementAPI skips bots' collisions.
+		if (gB_GotBotInfo[client] && IsOnSteepSurface(client))
+		{
+			gB_Sliding[client] = true;
 		}
 	}
 
