@@ -56,6 +56,8 @@ bool gB_GotBotInfo[MAXPLAYERS + 1];
 bool gB_FirstTickGain[MAXPLAYERS + 1];
 bool gB_PendingFirstTickGain[MAXPLAYERS + 1];
 
+// More than sv_maxvelocity moves a player in one tick.
+#define TELEPORT_DISTANCE 64.0
 #define MAX_TRACKED_TICKS 16
 #define EDGE_MAX_TICKS 32
 float gF_SpeedChange[MAXPLAYERS + 1][MAX_TRACKED_TICKS];
@@ -250,9 +252,7 @@ public void GOKZ_OnTeleport(int client)
 	// Replay bots are teleported every tick.
 	if (!gB_GotBotInfo[client])
 	{
-		ResetTakeoff(client);
-		ResetEnergyHistory(client);
-		Movement_GetOrigin(client, gF_JumpStartOrigin[client]);
+		ResetAfterTeleport(client);
 	}
 }
 
@@ -265,6 +265,18 @@ static void TrackMovement(int client)
 
 	MoveType moveType = GetTargetMoveType(client);
 	bool onGround = IsTargetOnGround(client);
+
+	float origin[3];
+	Movement_GetOrigin(client, origin);
+
+	// A skip or rewind of the replay, or a teleport in it.
+	if (gB_GotBotInfo[client] && GetVectorDistance(origin, OldOrigin[client]) > TELEPORT_DISTANCE)
+	{
+		ResetAfterTeleport(client);
+		// Being in the air there isn't a takeoff.
+		OldOnGround[client] = false;
+		OldMoveType[client] = moveType;
+	}
 
 	// Old-format replay bots noclip through their jumps.
 	bool walking = moveType == MOVETYPE_WALK || (moveType == MOVETYPE_NOCLIP && gB_GotBotInfo[client]);
@@ -326,12 +338,19 @@ static void TrackMovement(int client)
 	OldOnGround[client] = onGround;
 	GroundCmds[client] = onGround ? GroundCmds[client] + 1 : 0;
 	OldMoveType[client] = moveType;
-	Movement_GetOrigin(client, OldOrigin[client]);
+	OldOrigin[client] = origin;
 }
 
 static bool IsJumping(int client)
 {
 	return (gI_Buttons[client] & IN_JUMP == IN_JUMP);
+}
+
+static void ResetAfterTeleport(int client)
+{
+	ResetTakeoff(client);
+	ResetEnergyHistory(client);
+	Movement_GetOrigin(client, gF_JumpStartOrigin[client]);
 }
 
 static void ResetTakeoff(int client)
