@@ -107,6 +107,11 @@ void OnTakeoff_DistPred(int client, bool bhop)
 	{
 		gI_DistPredJumpType[client] = bhop ? JumpType_Bhop : JumpType_LongJump;
 	}
+
+	if (gB_GotBotInfo[client])
+	{
+		OnBotTakeoff_Release(client, gI_DistPredJumpType[client]);
+	}
 }
 
 static bool LoadDistPredTiers()
